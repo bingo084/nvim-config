@@ -40,8 +40,6 @@ return {
             "unix://",
             "--last",
             "-c",
-            'tui.notification_method="osc9"',
-            "-c",
             'tui.notification_condition="always"',
           },
         },

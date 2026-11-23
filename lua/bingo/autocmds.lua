@@ -70,6 +70,15 @@ vim.api.nvim_create_autocmd("TermRequest", {
       kitty_title_buf = args.buf
       set_kitty_title(title ~= "" and title or vim.fs.basename(vim.fn.getcwd()))
     end
+    local summary, body = args.data.sequence:match("^\27%]777;notify;([^;]*);(.*)$")
+    if summary then
+      -- OSC 99 preserves the title/body and Kitty's unfocused filter.
+      vim.api.nvim_ui_send(
+        "\27]99;d=0:o=unfocused;" .. summary .. "\7"
+          .. "\27]99;p=body;" .. body .. "\7"
+      )
+      return
+    end
     local notification = args.data.sequence:match("^\27%]9;(.*)$")
     -- OSC 9;4 is a progress update, not a notification.
     if notification and not notification:match("^4;") then
