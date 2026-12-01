@@ -1,5 +1,6 @@
 local M = {}
 local colors
+local transparency_active = false
 
 local function kitty_colors()
   if not vim.env.KITTY_WINDOW_ID or vim.fn.executable("kitten") ~= 1 then
@@ -27,7 +28,44 @@ function M.prepare()
   colors = kitty_colors()
 end
 
+local function setup_transparency()
+  if not vim.env.KITTY_WINDOW_ID then
+    return
+  end
+
+  local group = vim.api.nvim_create_augroup("sidekick_codex_transparency", { clear = true })
+  local function set_transparency(visible)
+    if transparency_active == visible then
+      return
+    end
+    transparency_active = visible
+    -- Match the Codex composer and submitted prompt backgrounds.
+    local settings = visible and "transparent_background_color1=#393947@0.84;transparent_background_color2=#42424f@0.84"
+      or "transparent_background_color1;transparent_background_color2"
+    vim.api.nvim_ui_send("\27]21;" .. settings .. "\7")
+  end
+
+  vim.api.nvim_create_autocmd({ "BufWinEnter", "BufWinLeave", "WinClosed", "TabEnter", "VimResume" }, {
+    group = group,
+    desc = "Set Kitty transparency while Sidekick Codex is visible",
+    callback = vim.schedule_wrap(function ()
+      local visible = vim.iter(vim.api.nvim_tabpage_list_wins(0)):any(function (win)
+        local tool = vim.b[vim.api.nvim_win_get_buf(win)].sidekick_cli
+        return tool and tool.name == "codex"
+      end)
+      set_transparency(visible)
+    end),
+  })
+  vim.api.nvim_create_autocmd({ "VimLeavePre", "VimSuspend" }, {
+    group = group,
+    desc = "Restore Kitty transparency when leaving Neovim",
+    callback = function () set_transparency(false) end,
+  })
+end
+
 function M.setup()
+  setup_transparency()
+
   -- Nvim 0.12's default handler reports white/black rather than the host colors.
   -- Replace only that handler, retaining its behavior for other terminals.
   for _, autocmd in ipairs(vim.api.nvim_get_autocmds({ event = "TermRequest" })) do
