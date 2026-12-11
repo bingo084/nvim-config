@@ -15,6 +15,7 @@ opt.updatetime = 250
 opt.timeoutlen = 300
 opt.splitright = true
 opt.splitbelow = true
+opt.switchbuf:append("useopen")
 -- Sets how neovim will display certain whitespace in the editor.
 opt.list = true
 opt.listchars = { tab = "  ", trail = "·", nbsp = "␣" }
