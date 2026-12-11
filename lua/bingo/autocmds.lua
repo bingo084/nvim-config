@@ -6,10 +6,10 @@ vim.api.nvim_create_autocmd("FileType", {
   desc = "Disable automatic comment insertion",
 })
 
-vim.api.nvim_create_autocmd("TextYankPost", {
+vim.api.nvim_create_autocmd({ "TextYankPost", "TextPutPost" }, {
   group = group,
   callback = function () vim.hl.hl_op() end,
-  desc = "Highlight when yanking (copying) text",
+  desc = "Highlight yanked and pasted text",
 })
 
 vim.api.nvim_create_autocmd("BufWritePost", {
