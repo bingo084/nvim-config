@@ -5,6 +5,6 @@ return {
   opts = {},
   event = "VeryLazy",
   keys = {
-    { "<leader>ft", function () Snacks.picker.todo_comments() end, desc = "TODO comments" },
+    { "<leader>ft", function () Snacks.picker.pick("todo_comments") end, desc = "TODO comments" },
   },
 }
