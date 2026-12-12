@@ -33,16 +33,6 @@ map("n", "<leader>w", "<cmd>w<CR>", "Write")
 map("n", "<leader>W", "<cmd>wall<CR>", "Write All")
 map("n", "<leader>q", "<cmd>qall<CR>", "Quit all")
 map("n", "<leader>Q", "<cmd>qall!<CR>", "Quit all force")
--- Quickfix
-map("n", "]q", "<cmd>cnext<CR>", "Next Qflist")
-map("n", "[q", "<cmd>cprev<CR>", "Prev Qflist")
-map("n", "]Q", "<cmd>clast<CR>", "Last Qflist")
-map("n", "[Q", "<cmd>cfirst<CR>", "First Qflist")
--- Loclist
-map("n", "]l", "<cmd>lnext<CR>", "Next Loclist")
-map("n", "[l", "<cmd>lprev<CR>", "Prev Loclist")
-map("n", "]L", "<cmd>llast<CR>", "Last Loclist")
-map("n", "[L", "<cmd>lfirst<CR>", "First Loclist")
 -- Tab
 map("n", "]t", "<cmd>tabnext<CR>", "Next [T]ab")
 map("n", "[t", "<cmd>tabprev<CR>", "Prev [T]ab")
