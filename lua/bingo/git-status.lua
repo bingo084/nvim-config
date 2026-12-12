@@ -3,10 +3,39 @@ local M = {}
 ---@type { ahead: number, behind: number }
 M.status = { ahead = 0, behind = 0 }
 
+---@type { cwd: string, is_repo: boolean }?
+local directory
+local timer = vim.uv.new_timer()
+local debounce_timer = vim.uv.new_timer()
+local paused = false
+
+local function schedule_current(callback)
+  -- Compare by identity so leaving and returning to the same path invalidates old callbacks.
+  local dir = directory
+  return vim.schedule_wrap(function (...)
+    if dir == directory then
+      callback(...)
+    end
+  end)
+end
+
+local function git(args, callback)
+  if directory then
+    vim.system({ "git", unpack(args) }, { cwd = directory.cwd, text = true }, schedule_current(callback))
+  end
+end
+
+local function set_status(ahead, behind)
+  M.status = { ahead = ahead, behind = behind }
+  if package.loaded.lualine then
+    package.loaded.lualine.refresh({ place = { "statusline" } })
+  end
+end
+
 local function update()
-  vim.system({ "git", "status", "--porcelain=2", "--branch" }, { text = true }, function (job)
+  git({ "status", "--porcelain=2", "--branch" }, function (job)
     if job.code ~= 0 then
-      M.status = { ahead = 0, behind = 0 }
+      set_status(0, 0)
       return
     end
 
@@ -17,33 +46,35 @@ local function update()
         break
       end
     end
-    M.status = { ahead = tonumber(ahead) or 0, behind = tonumber(behind) or 0 }
-    if package.loaded.lualine then
-      package.loaded.lualine.refresh({ place = { "statusline" } })
-    end
+    set_status(tonumber(ahead) or 0, tonumber(behind) or 0)
   end)
 end
 
 local function fetch_and_update()
-  vim.system({ "git", "fetch" }, { text = true }, function (job)
+  git({ "fetch" }, function (job)
     if job.code == 0 then
       update()
     end
   end)
 end
 
-local debounce_timer = vim.uv.new_timer()
-local scheduled_update = vim.schedule_wrap(update)
-
-local function debounced_update()
-  if debounce_timer and not debounce_timer:is_closing() then
-    debounce_timer:start(100, 0, scheduled_update)
+local function refresh()
+  update()
+  if not paused and timer and not timer:is_closing() then
+    timer:start(0, 60000, fetch_and_update)
   end
 end
 
 M.watchers = {}
 
-local function close_watchers()
+local function stop_watching()
+  directory = nil
+  if timer then
+    timer:stop()
+  end
+  if debounce_timer then
+    debounce_timer:stop()
+  end
   for _, watcher in ipairs(M.watchers) do
     if not watcher:is_closing() then
       watcher:close()
@@ -53,15 +84,28 @@ local function close_watchers()
 end
 
 local function watch_git_dir()
-  vim.system({ "git", "rev-parse", "--git-dir" }, { text = true }, function (job)
+  if directory then
+    stop_watching()
+    set_status(0, 0)
+  end
+  local dir = { cwd = vim.fn.getcwd(), is_repo = false }
+  directory = dir
+  git({ "rev-parse", "--absolute-git-dir" }, function (job)
     if job.code ~= 0 then
       return
     end
 
+    dir.is_repo = true
+    refresh()
     local git_dir = vim.trim(job.stdout)
     local paths_to_watch = { git_dir .. "/HEAD", git_dir .. "/refs/heads", git_dir .. "/refs/remotes" }
 
-    close_watchers()
+    local scheduled_update = schedule_current(update)
+    local function debounced_update()
+      if dir == directory and debounce_timer then
+        debounce_timer:start(100, 0, scheduled_update)
+      end
+    end
 
     for _, path in ipairs(paths_to_watch) do
       local watcher = vim.uv.new_fs_event()
@@ -75,41 +119,32 @@ end
 
 watch_git_dir()
 
-local timer = vim.uv.new_timer()
-
 function M.pause()
+  paused = true
   if timer and not timer:is_closing() then
     timer:stop()
   end
 end
 
 function M.resume()
-  update()
-  if timer and not timer:is_closing() then
-    timer:start(0, 60000, fetch_and_update)
+  paused = false
+  if directory and directory.is_repo then
+    refresh()
   end
 end
 
-M.resume()
-
-vim.api.nvim_create_autocmd({ "DirChanged" }, {
+vim.api.nvim_create_autocmd("DirChanged", {
   group = vim.api.nvim_create_augroup("BingoGitStatus"),
-  pattern = "*",
-  callback = function ()
-    watch_git_dir()
-    fetch_and_update()
-  end,
+  callback = watch_git_dir,
 })
 
 vim.api.nvim_create_autocmd("VimLeave", {
   callback = function ()
+    stop_watching()
     if timer and not timer:is_closing() then
-      timer:stop()
       timer:close()
     end
-    close_watchers()
     if debounce_timer and not debounce_timer:is_closing() then
-      debounce_timer:stop()
       debounce_timer:close()
     end
   end,
