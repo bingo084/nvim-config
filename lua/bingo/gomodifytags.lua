@@ -139,52 +139,24 @@ local function build_cmd(file, action, tag, scope, override)
   return cmd
 end
 
-local function execute(cmd, callback)
-  vim.system(
-    cmd, { text = true },
-    vim.schedule_wrap(function (job)
-      if job.code ~= 0 then
-        vim.notify("gomodifytags: " .. (job.stderr or "unknown error"), vim.log.levels.ERROR)
-        if callback then
-          callback(false)
-        end
-        return
-      end
-
-      local ok, result = pcall(vim.json.decode, job.stdout)
-      if not ok or not result then
-        vim.notify("gomodifytags: failed to parse output", vim.log.levels.ERROR)
-        if callback then
-          callback(false)
-        end
-        return
-      end
-
-      if result.errors then
-        vim.notify("gomodifytags: " .. vim.inspect(result.errors), vim.log.levels.ERROR)
-        if callback then
-          callback(false)
-        end
-        return
-      end
-
-      if result.lines and result.start then
-        for i, line in ipairs(result.lines) do
-          result.lines[i] = line:gsub("%s+$", "")
-        end
-        vim.api.nvim_buf_set_lines(0, result.start - 1, result.start - 1 + #result.lines, false, result.lines)
-      end
-      if callback then
-        callback(true)
-      end
-    end)
-  )
-end
-
-local function ensure_saved()
-  if vim.bo.modified then
-    vim.cmd("silent update")
+local function execute(cmd)
+  local job = vim.async.await(3, vim.system, cmd, { text = true })
+  vim.async.await(vim.schedule)
+  if job.code ~= 0 then
+    vim.notify("gomodifytags: " .. (job.stderr or "unknown error"), vim.log.levels.ERROR)
+    return
   end
+
+  local result = vim.npcall(vim.json.decode, job.stdout)
+  if not result then
+    vim.notify("gomodifytags: failed to parse output", vim.log.levels.ERROR)
+    return
+  end
+  if result.errors then
+    vim.notify("gomodifytags: " .. vim.inspect(result.errors), vim.log.levels.ERROR)
+    return
+  end
+  return result
 end
 
 local function resolve_scope(cmd_opts)
@@ -211,73 +183,62 @@ local function parse_tags(fargs)
   return tags
 end
 
-local function add_tags_sequentially(file, tags, scope, override, index)
-  index = index or 1
-  if index > #tags then
+local function run(cmd_opts, action, tags)
+  if not is_available() then
+    vim.notify("gomodifytags: not installed. Run :MasonInstall gomodifytags", vim.log.levels.ERROR)
+    return
+  end
+  local buf = vim.api.nvim_get_current_buf()
+  local file = vim.api.nvim_buf_get_name(buf)
+  if file == "" then
+    vim.notify("gomodifytags: buffer has no file", vim.log.levels.ERROR)
     return
   end
 
-  local tag = tags[index]
-  local cmd = build_cmd(file, "add", tag, scope, override)
-  if not cmd then
-    return
-  end
+  local scope = resolve_scope(cmd_opts)
+  vim.async.run(function ()
+    for _, tag in ipairs(tags) do
+      local cmd = build_cmd(file, action, tag, scope, cmd_opts.bang)
+      if not cmd then
+        return
+      end
 
-  execute(cmd, function (success)
-    if success and index < #tags then
-      vim.defer_fn(function ()
-        ensure_saved()
-        add_tags_sequentially(file, tags, scope, override, index + 1)
-      end, 50)
+      -- Each invocation reads from disk. Leave the final edit unsaved.
+      if vim.bo[buf].modified then
+        vim.api.nvim_buf_call(buf, function () vim.cmd("silent update") end)
+      end
+      local tick = vim.api.nvim_buf_get_changedtick(buf)
+      local result = execute(cmd)
+      if not result or not vim.api.nvim_buf_is_loaded(buf) then
+        return
+      end
+      if vim.api.nvim_buf_get_name(buf) ~= file or vim.api.nvim_buf_get_changedtick(buf) ~= tick then
+        vim.notify("gomodifytags: buffer changed, discarding result", vim.log.levels.WARN)
+        return
+      end
+
+      if result.lines and result.start then
+        for i, line in ipairs(result.lines) do
+          result.lines[i] = line:gsub("%s+$", "")
+        end
+        local start = result.start - 1
+        vim.api.nvim_buf_set_lines(buf, start, start + #result.lines, false, result.lines)
+      end
     end
-  end)
+  end):raise_on_error()
 end
 
 function M.add_tags(cmd_opts)
-  if not is_available() then
-    vim.notify("gomodifytags: not installed. Run :MasonInstall gomodifytags", vim.log.levels.ERROR)
-    return
-  end
-  ensure_saved()
-  local file = vim.api.nvim_buf_get_name(0)
-  if file == "" then
-    vim.notify("gomodifytags: buffer has no file", vim.log.levels.ERROR)
-    return
-  end
-
-  local scope = resolve_scope(cmd_opts)
   local tags = parse_tags(cmd_opts.fargs)
-
   if #tags == 0 then
     tags = { M.config.default_tag }
   end
-  add_tags_sequentially(file, tags, scope, cmd_opts.bang)
+  run(cmd_opts, "add", tags)
 end
 
 function M.remove_tags(cmd_opts)
-  if not is_available() then
-    vim.notify("gomodifytags: not installed. Run :MasonInstall gomodifytags", vim.log.levels.ERROR)
-    return
-  end
-  ensure_saved()
-  local file = vim.api.nvim_buf_get_name(0)
-  if file == "" then
-    vim.notify("gomodifytags: buffer has no file", vim.log.levels.ERROR)
-    return
-  end
-  local scope = resolve_scope(cmd_opts)
-
-  if #cmd_opts.fargs > 0 then
-    local cmd = build_cmd(file, "remove", table.concat(cmd_opts.fargs, ","), scope, false)
-    if cmd then
-      execute(cmd)
-    end
-  else
-    local cmd = build_cmd(file, "clear", nil, scope, false)
-    if cmd then
-      execute(cmd)
-    end
-  end
+  local action = #cmd_opts.fargs > 0 and "remove" or "clear"
+  run(cmd_opts, action, { table.concat(cmd_opts.fargs, ",") })
 end
 
 return M
