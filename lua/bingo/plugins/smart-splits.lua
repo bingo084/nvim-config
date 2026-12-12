@@ -19,7 +19,10 @@ return {
     ---@diagnostic disable: missing-fields
     ss.setup({
       resize = { amount = 2 },
-      move = { at_edge = "split" },
+      move = {
+        at_edge = "split",
+        ignored_buftypes = { "terminal", inherit = true },
+      },
       swap = { move_cursor = true },
       mux = { backend = "smart-splits-backend-kitty" },
     })
