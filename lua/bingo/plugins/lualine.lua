@@ -77,11 +77,11 @@ local copilot = {
   },
   show_colors = true,
 }
-local lanuage_server = {
+local language_server = {
   function ()
     local clients = vim.lsp.get_clients({ bufnr = 0 })
     local client_names = {}
-    for _, client in pairs(clients) do
+    for _, client in ipairs(clients) do
       if client.name ~= "copilot" then
         table.insert(client_names, client.name)
       end
@@ -90,15 +90,7 @@ local lanuage_server = {
     for _, formatter in ipairs(formatters) do
       table.insert(client_names, formatter.name)
     end
-    local unique_client = {}
-    for _, value in ipairs(client_names) do
-      unique_client[value] = true
-    end
-    local unique_client_names = {}
-    for key, _ in pairs(unique_client) do
-      table.insert(unique_client_names, key)
-    end
-    return "[" .. table.concat(unique_client_names, ", ") .. "]"
+    return "[" .. table.concat(vim.list.unique(client_names), ", ") .. "]"
   end,
   cond = function () return #vim.lsp.get_clients({ bufnr = 0 }) ~= 0 or #require("conform").list_formatters() ~= 0 end,
 }
@@ -131,7 +123,7 @@ return {
       lualine_b = { branch, git_status },
       lualine_c = { filetype, filename, modified_buffer, diagnostics, recording },
       lualine_x = { diff, mason, lazy },
-      lualine_y = { lanuage_server, copilot, "encoding", "fileformat" },
+      lualine_y = { language_server, copilot, "encoding", "fileformat" },
       lualine_z = { { "progress", padding = { left = 1 } }, "location" },
     },
     extensions = { "lazy", "man", "mason", "nvim-dap-ui", "oil", "toggleterm" },
