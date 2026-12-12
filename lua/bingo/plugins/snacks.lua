@@ -57,13 +57,7 @@ return {
         Snacks.toggle.dim():map("<leader>od")
         Snacks.toggle.diagnostics():map("<leader>oD")
         Snacks.toggle.zoom():map("<leader>of")
-        Snacks.toggle
-          .new({
-            name = "Inlay Hints",
-            get = function () return vim.lsp.inlay_hint.is_enabled({ bufnr = 0 }) end,
-            set = function (state) vim.lsp.inlay_hint.enable(state, { bufnr = 0 }) end,
-          })
-          :map("<leader>oh")
+        Snacks.toggle.inlay_hints():map("<leader>oh")
         Snacks.toggle
           .new({
             name = "Illuminate",
@@ -78,7 +72,6 @@ return {
             set = function (state) require("ibl").update({ enabled = state }) end,
           })
           :map("<leader>oi")
-        Snacks.toggle.inlay_hints():map("<leader>oI")
         Snacks.toggle
           .new({
             name = "Loclist",
