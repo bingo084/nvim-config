@@ -32,7 +32,11 @@ return {
     local directions = { h = "left", j = "down", k = "up", l = "right" }
 
     for key, direction in pairs(directions) do
-      vim.keymap.set(modes, "<A-" .. key .. ">", ss["move_cursor_" .. direction], { desc = "Move to " .. direction .. " window" })
+      vim.keymap.set(modes, "<A-" .. key .. ">", function ()
+        if vim.fn.win_gettype() ~= "popup" then
+          ss["move_cursor_" .. direction]()
+        end
+      end, { desc = "Move to " .. direction .. " window" })
       vim.keymap.set(modes, "<A-S-" .. key .. ">", ss["swap_buf_" .. direction], { desc = "Swap window " .. direction })
     end
     vim.keymap.set(modes, "<A-w>", "<cmd>close<cr>", { desc = "Close window" })
