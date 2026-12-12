@@ -25,7 +25,6 @@ local git_status = {
 local filetype = { "filetype", icon_only = true, padding = { left = 1, right = 0 } }
 local filename = {
   "filename",
-  symbols = { unnamed = "" },
   file_status = false,
   color = function ()
     local function is_new_file()
@@ -46,14 +45,10 @@ local filename = {
 }
 local modified_buffer = {
   function ()
-    local count = 0
-    local buffers = vim.fn.getbufinfo({ buflisted = 1, bufmodified = 1 })
-    for _, buf in ipairs(buffers) do
-      -- codediff will set buf modified to 1, but it's changed is 0
-      if buf.changed == 1 and buf.hidden == 0 and buf.bufnr ~= vim.api.nvim_get_current_buf() then
-        count = count + 1
-      end
-    end
+    local current = vim.api.nvim_get_current_buf()
+    local count = vim.iter(vim.api.nvim_list_bufs()):filter(function (buf)
+      return buf ~= current and vim.bo[buf].modified
+    end):count()
     return count > 0 and count or ""
   end,
   icon = "󰙏",
