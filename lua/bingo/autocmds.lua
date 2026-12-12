@@ -2,7 +2,7 @@ local group = vim.api.nvim_create_augroup("custom")
 
 vim.api.nvim_create_autocmd("FileType", {
   group = group,
-  callback = function () vim.opt.formatoptions:remove({ "r", "o" }) end,
+  callback = function () vim.o.formatoptions = vim.o.formatoptions:gsub("[ro]", "") end,
   desc = "Disable automatic comment insertion",
 })
 
