@@ -44,12 +44,6 @@ return {
       vim.api.nvim_create_autocmd("LspAttach", {
         group = group,
         callback = function (ev)
-          vim.api.nvim_create_autocmd({ "InsertLeave", "BufWritePre" }, {
-            group = group,
-            buf = ev.buf,
-            callback = function () vim.lsp.codelens.enable(true, { bufnr = ev.buf }) end,
-            desc = "Refresh code lens",
-          })
           vim.lsp.codelens.enable(true, { bufnr = ev.buf })
           vim.lsp.inlay_hint.enable(true, { bufnr = ev.buf })
           local function map(mode, key, action, desc)
