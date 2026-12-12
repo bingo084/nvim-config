@@ -54,8 +54,7 @@ return {
       map(select_mode, "iL", select, "@loop.inner")
       map(select_mode, "ar", select, "@return.outer")
       map(select_mode, "ir", select, "@return.inner")
-      map(select_mode, "as", select, "@local.scope", "locals")
-      map(select_mode, "is", select, "@local.scope", "locals")
+      map(select_mode, { "as", "is" }, select, "@local.scope", "locals")
       -- swap
       map("n", "gp", swap.swap_next, "@parameter.inner")
       map("n", "gP", swap.swap_previous, "@parameter.inner")
