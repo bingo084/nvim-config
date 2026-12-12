@@ -28,8 +28,8 @@ local filename = {
   file_status = false,
   color = function ()
     local function is_new_file()
-      local filename = vim.fn.expand("%:p")
-      return filename ~= "" and vim.bo.buftype == "" and vim.uv.fs_stat(filename) == nil
+      local path = vim.fn.expand("%:p")
+      return path ~= "" and vim.bo.buftype == "" and vim.uv.fs_stat(path) == nil
     end
     if vim.bo.modified then
       return { fg = color.peach }
@@ -94,7 +94,11 @@ local language_server = {
 
 vim.api.nvim_create_autocmd({ "RecordingEnter", "RecordingLeave" }, {
   group = vim.api.nvim_create_augroup("LualineRecordingComponent"),
-  callback = function () require("lualine").refresh({ place = { "statusline" } }) end,
+  callback = function ()
+    if package.loaded.lualine then
+      package.loaded.lualine.refresh({ place = { "statusline" } })
+    end
+  end,
 })
 local recording = {
   function () return vim.fn.reg_recording() end,
