@@ -30,7 +30,7 @@ return {
     },
     event = "InsertEnter",
     keys = {
-      { "<leader>cp", function () require("copilot.panel").open({}) end, desc = "Copilot Panel" },
+      { "<leader>cp", "<cmd>Copilot panel<cr>", desc = "Copilot Panel" },
     },
   },
 }
