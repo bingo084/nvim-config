@@ -33,7 +33,18 @@ return {
     config = function () vim.g.vscode_italic_comment = 1 end,
   },
   { "tomasiser/vim-code-dark", lazy = true },
-  { "martinsione/darkplus.nvim", lazy = true },
+  {
+    "martinsione/darkplus.nvim",
+    lazy = true,
+    config = function ()
+      -- Darkplus runs :highlight clear after setting g:colors_name.
+      vim.api.nvim_create_autocmd("ColorScheme", {
+        group = vim.api.nvim_create_augroup("DarkplusColorsName"),
+        pattern = "darkplus",
+        callback = function (ev) vim.g.colors_name = ev.match end,
+      })
+    end,
+  },
   {
     "navarasu/onedark.nvim",
     lazy = true,
