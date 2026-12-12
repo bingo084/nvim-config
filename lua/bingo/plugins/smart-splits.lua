@@ -13,20 +13,22 @@ return {
       },
     },
   },
-  config = function ()
+  ---@type Partial<SmartSplitsSetupOpts>
+  opts = {
+    ---@type Partial<SmartSplitsResizeConfig>
+    resize = { amount = 2 },
+    ---@type Partial<SmartSplitsMoveConfig>
+    move = {
+      at_edge = "split",
+      ignored_buftypes = { "terminal", inherit = true },
+    },
+    swap = { move_cursor = true },
+    ---@type Partial<SmartSplitsMuxConfig>
+    mux = { backend = "smart-splits-backend-kitty" },
+  },
+  config = function (_, opts)
     local ss = require("smart-splits")
-    -- setup merges these overrides with the plugin defaults.
-    ---@diagnostic disable: missing-fields
-    ss.setup({
-      resize = { amount = 2 },
-      move = {
-        at_edge = "split",
-        ignored_buftypes = { "terminal", inherit = true },
-      },
-      swap = { move_cursor = true },
-      mux = { backend = "smart-splits-backend-kitty" },
-    })
-    ---@diagnostic enable: missing-fields
+    ss.setup(opts)
 
     local modes = { "n", "i", "t" }
     local directions = { h = "left", j = "down", k = "up", l = "right" }

@@ -1,3 +1,16 @@
+local function nav_hunk(lhs, direction)
+  return function ()
+    if vim.wo.diff then
+      vim.cmd.normal({ vim.v.count1 .. lhs, bang = true })
+      return
+    end
+    if vim.b.gitsigns_status_dict == nil then
+      return
+    end
+    require("gitsigns").nav_hunk(direction)
+  end
+end
+
 ---@type LazySpec
 return {
   {
@@ -78,26 +91,10 @@ return {
         map({ "o", "x" }, "ih", ":<C-u>Gitsigns select_hunk<CR>", "inner hunk")
       end,
     },
-    keys = function ()
-      local function nav_hunk(lhs, direction)
-        return function ()
-          if vim.wo.diff then
-            local count = vim.v.count > 0 and tostring(vim.v.count) or ""
-            vim.cmd.normal({ count .. lhs, bang = true })
-            return
-          end
-          if vim.b.gitsigns_status_dict == nil then
-            return
-          end
-          ---@diagnostic disable-next-line: missing-fields
-          require("gitsigns").nav_hunk(direction, { count = vim.v.count1 })
-        end
-      end
-      return {
-        { "]c", nav_hunk("]c", "next"), desc = "Next Change(hunk)" },
-        { "[c", nav_hunk("[c", "prev"), desc = "Prev Change(hunk)" },
-      }
-    end,
+    keys = {
+      { "]c", nav_hunk("]c", "next"), desc = "Next Change(hunk)" },
+      { "[c", nav_hunk("[c", "prev"), desc = "Prev Change(hunk)" },
+    },
     event = "VeryLazy",
   },
 }

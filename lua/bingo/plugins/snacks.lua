@@ -80,7 +80,6 @@ return {
               require("quicker").toggle({
                 loclist = true,
                 focus = true,
-                ---@diagnostic disable-next-line: missing-fields
                 open_cmd_mods = { split = "botright" },
               })
             end,
@@ -93,7 +92,6 @@ return {
             name = "Quickfix",
             get = function () return require("quicker").is_open() end,
             set = function ()
-              ---@diagnostic disable-next-line: missing-fields
               require("quicker").toggle({ focus = true, open_cmd_mods = { split = "botright" } })
             end,
             notify = false,

@@ -21,8 +21,7 @@ return {
     "nvim-treesitter/nvim-treesitter-textobjects",
     branch = "main",
     init = function () vim.g.no_plugin_maps = true end,
-    ---@type TSTextObjects.Config
-    ---@diagnostic disable-next-line: missing-fields
+    ---@type TSTextObjects.UserConfig
     opts = {
       select = {
         lookahead = true,
