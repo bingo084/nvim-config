@@ -124,7 +124,6 @@ return {
         "gopls",
         "html",
         "hyprls",
-        "jdtls",
         "jsonls",
         "postgres_lsp",
         "rust_analyzer",
@@ -138,7 +137,6 @@ return {
     event = { "BufReadPre", "BufNewFile" },
   },
   { "b0o/SchemaStore.nvim", lazy = true },
-  { "mfussenegger/nvim-jdtls", version = false, lazy = true },
   {
     "ThePrimeagen/refactoring.nvim",
     opts = {},

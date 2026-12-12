@@ -8,7 +8,6 @@ return {
       formatters_by_ft = {
         fish = { "fish_indent" },
         go = { "goimports", lsp_format = "last" },
-        java = { "google-java-format" },
         yaml = { "yamlfmt" },
         sh = { "shfmt" },
         markdown = { "markdownlint" },
