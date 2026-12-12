@@ -1,47 +1,30 @@
 ---@type LazySpec
 return {
-  "mrjones2014/smart-splits.nvim",
+  "smart-splits-nvim/smart-splits.nvim",
+  lazy = false,
   dependencies = {
     "pogyomo/submode.nvim",
+    {
+      "smart-splits-nvim/backend-kitty",
+      main = "smart-splits-backend-kitty",
+      build = "./kitten/install_relative_resize.lua",
+      opts = {
+        split = { left = false, right = false, up = false, down = false },
+      },
+    },
   },
   config = function ()
-    -- v2's cached Kitty pane ID does not change immediately after navigation (#451).
-    local kitty = require("smart-splits.mux.kitty")
-    local utils = require("smart-splits.utils")
-    kitty.current_pane_id = function ()
-      local cmd = { "kitty", "@" }
-      local password = vim.g.smart_splits_kitty_password or require("smart-splits.config").kitty_password or ""
-      if #password > 0 then
-        vim.list_extend(cmd, { "--password", password })
-      end
-      cmd[#cmd + 1] = "ls"
-      local output, code = utils.system(cmd)
-      if code ~= 0 or output == nil then
-        return nil
-      end
-      local clients = vim.json.decode(output)
-      local client = utils.tbl_find(clients, function (item) return item.is_active and item.is_focused end)
-      if not client then
-        return nil
-      end
-      local tab = utils.tbl_find(client.tabs, function (item)
-        return (item.is_active or item.is_active_tab) and item.is_focused
-      end)
-      if not tab then
-        return nil
-      end
-      local pane = utils.tbl_find(tab.windows, function (item)
-        return (item.is_active or item.is_active_window) and item.is_focused
-      end)
-      return pane and pane.id
-    end
-    ---@diagnostic disable-next-line: missing-fields
-    require("smart-splits").setup({
-      default_amount = 2,
-      at_edge = function (ctx) ctx.split() end,
-      cursor_follows_swapped_bufs = true,
-    })
     local ss = require("smart-splits")
+    -- setup merges these overrides with the plugin defaults.
+    ---@diagnostic disable: missing-fields
+    ss.setup({
+      resize = { amount = 2 },
+      move = { at_edge = "split" },
+      swap = { move_cursor = true },
+      mux = { backend = "smart-splits-backend-kitty" },
+    })
+    ---@diagnostic enable: missing-fields
+
     local function create_resize_submode(modes)
       local function notify(msg)
         return function ()
@@ -79,5 +62,4 @@ return {
     vim.keymap.set(modes, "<A-S-l>", ss.swap_buf_right, { desc = "Swap window right" })
     vim.keymap.set(modes, "<A-w>", "<cmd>close<cr>", { desc = "Close window" })
   end,
-  event = "VeryLazy",
 }
