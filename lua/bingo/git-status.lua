@@ -94,7 +94,7 @@ end
 M.resume()
 
 vim.api.nvim_create_autocmd({ "DirChanged" }, {
-  group = vim.api.nvim_create_augroup("BingoGitStatus", { clear = true }),
+  group = vim.api.nvim_create_augroup("BingoGitStatus"),
   pattern = "*",
   callback = function ()
     watch_git_dir()

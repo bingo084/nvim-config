@@ -16,7 +16,7 @@ return {
   priority = 1000,
   lazy = false,
   init = function ()
-    local group = vim.api.nvim_create_augroup("SnacksCustom", {})
+    local group = vim.api.nvim_create_augroup("SnacksCustom")
     vim.api.nvim_create_autocmd("User", {
       group = group,
       pattern = "VeryLazy",

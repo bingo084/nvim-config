@@ -33,7 +33,7 @@ local function setup_transparency()
     return
   end
 
-  local group = vim.api.nvim_create_augroup("sidekick_codex_transparency", { clear = true })
+  local group = vim.api.nvim_create_augroup("sidekick_codex_transparency")
   local function set_transparency(visible)
     if transparency_active == visible then
       return

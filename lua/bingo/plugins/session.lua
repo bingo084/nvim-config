@@ -6,7 +6,7 @@ return {
   lazy = false,
   init = function ()
     local lazy_win = nil
-    local group = vim.api.nvim_create_augroup("PersistedHooks", {})
+    local group = vim.api.nvim_create_augroup("PersistedHooks")
     vim.api.nvim_create_autocmd("User", {
       group = group,
       pattern = "PersistedLoadPre",

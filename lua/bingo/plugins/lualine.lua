@@ -104,7 +104,7 @@ local lanuage_server = {
 }
 
 vim.api.nvim_create_autocmd({ "RecordingEnter", "RecordingLeave" }, {
-  group = vim.api.nvim_create_augroup("LualineRecordingComponent", {}),
+  group = vim.api.nvim_create_augroup("LualineRecordingComponent"),
   callback = function () require("lualine").refresh({ place = { "statusline" } }) end,
 })
 local recording = {

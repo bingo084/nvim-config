@@ -40,7 +40,7 @@ return {
       vim.keymap.del("n", "gO")
       vim.keymap.del({ "i", "s" }, "<C-s>")
 
-      local group = vim.api.nvim_create_augroup("UserLspConfig", {})
+      local group = vim.api.nvim_create_augroup("UserLspConfig")
       vim.api.nvim_create_autocmd("LspAttach", {
         group = group,
         callback = function (ev)

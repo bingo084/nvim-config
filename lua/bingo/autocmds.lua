@@ -1,4 +1,4 @@
-local group = vim.api.nvim_create_augroup("custom", {})
+local group = vim.api.nvim_create_augroup("custom")
 
 vim.api.nvim_create_autocmd("FileType", {
   group = group,
