@@ -21,7 +21,6 @@ return {
       })
     end
   end,
-  ---@module "yazi"
   ---@type YaziConfig
   opts = {
     open_for_directories = true,

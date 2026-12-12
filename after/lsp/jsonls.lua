@@ -1,6 +1,5 @@
 ---@type vim.lsp.Config
 return {
-  ---@module "lspconfig"
   ---@type lspconfig.settings.jsonls
   settings = {
     json = {

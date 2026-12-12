@@ -40,7 +40,6 @@ return {
     vim.o.foldenable = true
     vim.o.fillchars = [[eob: ,fold: ,foldopen:,foldsep: ,foldclose:]]
   end,
-  ---@module "ufo"
   ---@type UfoConfig
   opts = {
     open_fold_hl_timeout = 200,

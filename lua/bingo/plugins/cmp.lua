@@ -7,7 +7,6 @@ return {
     "moyiz/blink-emoji.nvim",
     "MahanRahmati/blink-nerdfont.nvim",
   },
-  ---@module 'blink.cmp'
   ---@type blink.cmp.Config
   opts = {
     keymap = {
