@@ -14,7 +14,9 @@ if not vim.uv.fs_stat(lazypath) then
 end
 vim.opt.rtp:prepend(lazypath)
 
-require("lazy").setup("bingo.plugins", {
+local lazy = require("lazy")
+---@type Partial<LazyConfig>
+local config = {
   defaults = {
     version = "*",
   },
@@ -27,13 +29,13 @@ require("lazy").setup("bingo.plugins", {
   checker = {
     enabled = true,
   },
-})
+}
+lazy.setup("bingo.plugins", config --[[@as LazyConfig]])
 
 local function nmap(key, action, desc)
   local opts = { desc = desc }
   vim.keymap.set("n", key, action, opts)
 end
-local lazy = require("lazy")
 nmap("<leader>pc", function () lazy.check() end, "Check")
 nmap("<leader>pd", function () lazy.debug() end, "Debug")
 nmap("<leader>ph", function () lazy.home() end, "Home")
