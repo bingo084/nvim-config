@@ -5,15 +5,15 @@ return {
   "olimorris/persisted.nvim",
   lazy = false,
   init = function ()
-    local lazy_win = nil
+    local lazy_win = false
     local group = vim.api.nvim_create_augroup("PersistedHooks")
     vim.api.nvim_create_autocmd("User", {
       group = group,
       pattern = "PersistedLoadPre",
       callback = function ()
-        if vim.bo.filetype == "lazy" then
+        lazy_win = vim.bo.filetype == "lazy"
+        if lazy_win then
           vim.api.nvim_win_close(0, false)
-          lazy_win = true
         end
       end,
     })
@@ -27,7 +27,9 @@ return {
       end,
     })
     -- Hide Codex only while serializing the editor layout; keep its job alive.
-    local saved, focused = {}, nil
+    local saved = {}
+    ---@type integer?
+    local focused
     vim.api.nvim_create_autocmd("User", {
       group = group,
       pattern = "PersistedSavePre",
