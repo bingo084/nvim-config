@@ -53,7 +53,7 @@ return {
           vim.lsp.codelens.enable(true, { bufnr = ev.buf })
           vim.lsp.inlay_hint.enable(true, { bufnr = ev.buf })
           local function map(mode, key, action, desc)
-            vim.keymap.set(mode, key, action, { buffer = ev.buf, desc = desc })
+            vim.keymap.set(mode, key, action, { buf = ev.buf, desc = desc })
           end
           map("n", "gd", vim.lsp.buf.definition, "Goto [D]efinition")
           map("n", "gD", vim.lsp.buf.declaration, "Goto [D]eclaration")
@@ -97,7 +97,7 @@ return {
               if not cmp_scroll(math.abs(row)) then
                 return key
               end
-            end, { silent = true, expr = true, buffer = ev.buf, desc = desc }
+            end, { silent = true, expr = true, buf = ev.buf, desc = desc }
             )
           end
           scroll_map("<A-d>", 4, "Documentation Scroll Down")

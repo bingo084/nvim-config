@@ -16,7 +16,7 @@ return {
     harpoon:extend({
       UI_CREATE = function (cx)
         local function menu_map(key, opt)
-          vim.keymap.set("n", key, function () ui():select_menu_item(opt) end, { buffer = cx.bufnr })
+          vim.keymap.set("n", key, function () ui():select_menu_item(opt) end, { buf = cx.bufnr })
         end
         menu_map("<C-v>", { vsplit = true })
         menu_map("<C-s>", { split = true })

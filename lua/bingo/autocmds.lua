@@ -33,7 +33,7 @@ vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "CursorHold" }, {
 vim.api.nvim_create_autocmd("CmdwinEnter", {
   group = group,
   callback = function (args)
-    vim.keymap.set("n", "<S-CR>", "<CR>q:", { buffer = args.buf, desc = "Execute command and reopen cmdwin" })
+    vim.keymap.set("n", "<S-CR>", "<CR>q:", { buf = args.buf, desc = "Execute command and reopen cmdwin" })
   end,
   desc = "Cmdwin: map <S-CR> to execute and reopen",
 })
