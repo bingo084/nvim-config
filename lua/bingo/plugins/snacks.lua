@@ -22,13 +22,12 @@ return {
       pattern = "VeryLazy",
       callback = function ()
         -- https://github.com/folke/snacks.nvim/blob/main/docs/debug.md#-debug
-        _G.dd = function (...) Snacks.debug.inspect(...) end
-        _G.bt = function () Snacks.debug.backtrace() end
-        if vim.fn.has("nvim-0.11") == 1 then
-          ---@diagnostic disable-next-line: duplicate-set-field
-          vim._print = function (_, ...) dd(...) end
-        else
-          vim.print = _G.dd
+        _G.dd = function (...) return Snacks.debug.inspect(...) end
+        _G.bt = function () return Snacks.debug.backtrace() end
+        ---@diagnostic disable-next-line: duplicate-set-field
+        vim._print = function (_, ...)
+          dd(...)
+          return ...
         end
         -- Create some toggle mappings
         Snacks.toggle
