@@ -7,11 +7,9 @@ end
 
 ---@return boolean
 local function shouldCloseFold()
-  local col = vim.api.nvim_win_get_cursor(0)[2]
+  local col = vim.pos.cursor().col
   local textBeforeCursor = vim.api.nvim_get_current_line():sub(1, col)
-  local onIndentOrFirstNonBlank = textBeforeCursor:match("^%s*$")
-  local firstChar = col == 0
-  return onIndentOrFirstNonBlank or firstChar
+  return textBeforeCursor:match("^%s*$") ~= nil
 end
 
 -- `h` closes folds when at the beginning of a line.
