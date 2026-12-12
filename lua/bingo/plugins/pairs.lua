@@ -7,8 +7,9 @@ return {
       require("blink.pairs").download():pwait(60000)
     end,
     init = function () vim.keymap.set({ "i", "c" }, "<C-h>", "<BS>", { remap = true }) end,
-    ---@type blink.pairs.Config
+    ---@type Partial<blink.pairs.Config>
     opts = {
+      ---@type Partial<blink.pairs.HighlightsConfig>
       highlights = {
         enabled = false,
       },
