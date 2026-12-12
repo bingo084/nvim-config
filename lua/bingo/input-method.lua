@@ -4,7 +4,7 @@ if not vim.env.KITTY_WINDOW_ID then
 end
 
 local group = vim.api.nvim_create_augroup("InputMethodContext")
-local last, scheduled
+local last, scheduled = nil, false
 local function report()
   if scheduled then
     return
