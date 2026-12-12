@@ -1,4 +1,5 @@
 local M = {}
+---@type table<string, string>?
 local colors
 local transparency_active = false
 
@@ -13,7 +14,7 @@ local function kitty_colors()
     "--match",
     "id:" .. vim.env.KITTY_WINDOW_ID,
   }, { text = true }):wait(1000)
-  if result.code ~= 0 then
+  if result.code ~= 0 or not result.stdout then
     return
   end
   local parsed_colors = {}
@@ -66,12 +67,12 @@ end
 function M.setup()
   setup_transparency()
 
-  -- Nvim 0.12's default handler reports white/black rather than the host colors.
+  -- Nvim's default handler reports black and white based on 'background'.
   -- Replace only that handler, retaining its behavior for other terminals.
   for _, autocmd in ipairs(vim.api.nvim_get_autocmds({ event = "TermRequest" })) do
     local fallback = autocmd.callback
     if autocmd.group_name == "nvim.terminal" and autocmd.desc == "Handles OSC foreground/background color requests"
-      and type(fallback) == "function" then
+      and autocmd.id and type(fallback) == "function" then
       vim.api.nvim_del_autocmd(autocmd.id)
       vim.api.nvim_create_autocmd("TermRequest", {
         group = autocmd.group,
