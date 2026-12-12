@@ -31,14 +31,7 @@ return {
         },
       })
 
-      vim.keymap.del({ "n", "x" }, "gra")
-      vim.keymap.del("n", "gri")
-      vim.keymap.del("n", "grn")
-      vim.keymap.del("n", "grr")
-      vim.keymap.del("n", "grt")
-      vim.keymap.del("n", "grx")
-      vim.keymap.del("n", "gO")
-      vim.keymap.del({ "i", "s" }, "<C-s>")
+      vim.keymap.del("n", { "gra", "gri", "grn", "grr", "grt", "grx" })
 
       local group = vim.api.nvim_create_augroup("UserLspConfig")
       vim.api.nvim_create_autocmd("LspAttach", {
@@ -51,9 +44,7 @@ return {
           end
           map("n", "gd", vim.lsp.buf.definition, "Goto [D]efinition")
           map("n", "gD", vim.lsp.buf.declaration, "Goto [D]eclaration")
-          map("n", "gi", vim.lsp.buf.implementation, "Goto [I]mplementation")
-          map("n", "gI", vim.lsp.buf.incoming_calls, "Goto [I]ncoming Calls")
-          map("n", "gO", vim.lsp.buf.outgoing_calls, "Goto [O]utgoing Calls")
+          map("n", "gI", vim.lsp.buf.implementation, "Goto [I]mplementation")
           map("n", "gr", function ()
             vim.lsp.buf.references({ includeDeclaration = false }, {
               on_list = function (list)
@@ -70,6 +61,8 @@ return {
           )
           map("n", "gy", vim.lsp.buf.type_definition, "Goto Type Definition")
           map("n", "<leader>lc", vim.lsp.codelens.run, "Run Code Lens")
+          map("n", "<leader>lk", vim.lsp.buf.incoming_calls, "Incoming Calls")
+          map("n", "<leader>lj", vim.lsp.buf.outgoing_calls, "Outgoing Calls")
           map(
             { "n", "v", "i" }, "<A-Enter>", function () require("tiny-code-action").code_action({}) end, "Code Action"
           )
@@ -80,7 +73,7 @@ return {
             end
           end, "Show Hover"
           )
-          map({ "n", "i" }, "<C-s>", vim.lsp.buf.signature_help, "Signature Help")
+          map("n", "<C-s>", vim.lsp.buf.signature_help, "Signature Help")
           local function scroll_map(key, row, desc)
             local cmp_scroll = row > 0 and require("blink-cmp").scroll_documentation_down
               or require("blink-cmp").scroll_documentation_up
