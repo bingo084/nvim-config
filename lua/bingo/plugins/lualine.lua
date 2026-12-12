@@ -90,9 +90,11 @@ local language_server = {
     for _, formatter in ipairs(formatters) do
       table.insert(client_names, formatter.name)
     end
+    if #client_names == 0 then
+      return ""
+    end
     return "[" .. table.concat(vim.list.unique(client_names), ", ") .. "]"
   end,
-  cond = function () return #vim.lsp.get_clients({ bufnr = 0 }) ~= 0 or #require("conform").list_formatters() ~= 0 end,
 }
 
 vim.api.nvim_create_autocmd({ "RecordingEnter", "RecordingLeave" }, {
