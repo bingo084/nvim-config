@@ -1,5 +1,6 @@
 local M = {}
 
+---@type { ahead: number, behind: number }
 M.status = { ahead = 0, behind = 0 }
 
 local function update()
@@ -9,18 +10,16 @@ local function update()
       return
     end
 
-    local new_status = { ahead = 0, behind = 0 }
-    for _, line in ipairs(vim.split(job.stdout, "\n")) do
-      if line:find("^# branch.ab") then
-        local ahead, behind = line:match("^# branch.ab %+(%d+) %-(%d+)")
-        new_status.ahead = tonumber(ahead) or 0
-        new_status.behind = tonumber(behind) or 0
+    local ahead, behind
+    for line in vim.gsplit(job.stdout, "\n") do
+      ahead, behind = line:match("^# branch%.ab %+(%d+) %-(%d+)$")
+      if ahead or not vim.startswith(line, "# ") then
         break
       end
     end
-    M.status = new_status
+    M.status = { ahead = tonumber(ahead) or 0, behind = tonumber(behind) or 0 }
     if package.loaded.lualine then
-      require("lualine").refresh({ place = { "statusline" } })
+      package.loaded.lualine.refresh({ place = { "statusline" } })
     end
   end)
 end
@@ -33,20 +32,25 @@ local function fetch_and_update()
   end)
 end
 
-local debounce_timer = nil
+local debounce_timer = vim.uv.new_timer()
+local scheduled_update = vim.schedule_wrap(update)
 
-local debounced_update = function ()
-  if debounce_timer then
-    debounce_timer:stop()
-    debounce_timer:close()
-  end
-  debounce_timer = vim.uv.new_timer()
-  if debounce_timer then
-    debounce_timer:start(100, 0, vim.schedule_wrap(update))
+local function debounced_update()
+  if debounce_timer and not debounce_timer:is_closing() then
+    debounce_timer:start(100, 0, scheduled_update)
   end
 end
 
 M.watchers = {}
+
+local function close_watchers()
+  for _, watcher in ipairs(M.watchers) do
+    if not watcher:is_closing() then
+      watcher:close()
+    end
+  end
+  M.watchers = {}
+end
 
 local function watch_git_dir()
   vim.system({ "git", "rev-parse", "--git-dir" }, { text = true }, function (job)
@@ -57,12 +61,7 @@ local function watch_git_dir()
     local git_dir = vim.trim(job.stdout)
     local paths_to_watch = { git_dir .. "/HEAD", git_dir .. "/refs/heads", git_dir .. "/refs/remotes" }
 
-    for _, watcher in ipairs(M.watchers) do
-      if not watcher:is_closing() then
-        watcher:close()
-      end
-    end
-    M.watchers = {}
+    close_watchers()
 
     for _, path in ipairs(paths_to_watch) do
       local watcher = vim.uv.new_fs_event()
@@ -108,14 +107,8 @@ vim.api.nvim_create_autocmd("VimLeave", {
       timer:stop()
       timer:close()
     end
-    if M.watchers then
-      for _, watcher in ipairs(M.watchers) do
-        if not watcher:is_closing() then
-          watcher:close()
-        end
-      end
-    end
-    if debounce_timer then
+    close_watchers()
+    if debounce_timer and not debounce_timer:is_closing() then
       debounce_timer:stop()
       debounce_timer:close()
     end
