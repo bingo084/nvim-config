@@ -1,30 +1,31 @@
 -- https://github.com/kevinhwang91/nvim-ufo/issues/4#issuecomment-1514537245
-local handler = function (virtText, lnum, endLnum, width, truncate)
+local handler = function (virtText, lnum, endLnum, width, truncate, ctx)
   local newVirtText = {}
   local suffix = (" 󰁂 %d "):format(endLnum - lnum)
-  local sufWidth = vim.fn.strdisplaywidth(suffix)
-  local targetWidth = width - sufWidth
+  local suffixWidth = vim.fn.strdisplaywidth(suffix)
+  if width <= suffixWidth then
+    return { { truncate(suffix, width), "MoreMsg" } }
+  end
+
+  local targetWidth = width - suffixWidth
   local curWidth = 0
   for _, chunk in ipairs(virtText) do
-    local chunkText = chunk[1]
-    local chunkWidth = vim.fn.strdisplaywidth(chunkText)
-    if targetWidth > curWidth + chunkWidth then
-      table.insert(newVirtText, chunk)
-    else
-      chunkText = truncate(chunkText, targetWidth - curWidth)
-      local hlGroup = chunk[2]
-      table.insert(newVirtText, { chunkText, hlGroup })
-      chunkWidth = vim.fn.strdisplaywidth(chunkText)
-      -- str width returned from truncate() may less than 2nd argument, need padding
-      if curWidth + chunkWidth < targetWidth then
-        suffix = suffix .. (" "):rep(targetWidth - curWidth - chunkWidth)
-      end
+    local chunkWidth = vim.fn.strdisplaywidth(chunk[1], curWidth)
+    if curWidth + chunkWidth > targetWidth then
+      local text = truncate(chunk[1], targetWidth - curWidth)
+      table.insert(newVirtText, { text, chunk[2] })
+      curWidth = curWidth + vim.fn.strdisplaywidth(text, curWidth)
       break
     end
+    table.insert(newVirtText, chunk)
     curWidth = curWidth + chunkWidth
   end
-  local rAlignAppndx = math.max(math.min(vim.opt.colorcolumn["_value"], width - 1) - curWidth - sufWidth, 0)
-  suffix = (" "):rep(rAlignAppndx) .. suffix
+
+  local column = tonumber(vim.wo[ctx.winid].colorcolumn:match("^%d+")) or width
+  local padding = math.min(column, width - 1) - curWidth - suffixWidth
+  if padding > 0 then
+    suffix = (" "):rep(math.floor(padding)) .. suffix
+  end
   table.insert(newVirtText, { suffix, "MoreMsg" })
   return newVirtText
 end
