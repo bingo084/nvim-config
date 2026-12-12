@@ -1,3 +1,7 @@
+-- https://github.com/folke/snacks.nvim/blob/main/docs/debug.md#-debug
+_G.dd = function (...) return Snacks.debug.inspect(...) end
+_G.bt = function () return Snacks.debug.backtrace() end
+
 local picker_common_keys = {
   ["<Space>"] = "select_and_next",
   ["<C-j>"] = { "history_forward", mode = { "i", "n" } },
@@ -21,9 +25,6 @@ return {
       group = group,
       pattern = "VeryLazy",
       callback = function ()
-        -- https://github.com/folke/snacks.nvim/blob/main/docs/debug.md#-debug
-        _G.dd = function (...) return Snacks.debug.inspect(...) end
-        _G.bt = function () return Snacks.debug.backtrace() end
         ---@diagnostic disable-next-line: duplicate-set-field
         vim._print = function (_, ...)
           dd(...)
@@ -145,7 +146,6 @@ return {
       callback = function () require("bingo.git-status").resume() end,
     })
   end,
-  ---@module "snacks"
   ---@type snacks.Config
   opts = {
     bigfile = {},
