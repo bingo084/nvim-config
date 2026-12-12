@@ -40,7 +40,7 @@ local debounced_update = function ()
     debounce_timer:stop()
     debounce_timer:close()
   end
-  debounce_timer = vim.loop.new_timer()
+  debounce_timer = vim.uv.new_timer()
   if debounce_timer then
     debounce_timer:start(100, 0, vim.schedule_wrap(update))
   end
@@ -76,7 +76,7 @@ end
 
 watch_git_dir()
 
-local timer = vim.loop.new_timer()
+local timer = vim.uv.new_timer()
 
 function M.pause()
   if timer and not timer:is_closing() then

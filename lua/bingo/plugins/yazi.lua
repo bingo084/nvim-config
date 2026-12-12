@@ -5,7 +5,7 @@ return {
     -- https://github.com/kevinm6/nvim/blob/0be7d3b1ece79ac5cca048ead5748681210defde/lua/plugins/editor/oil.lua#L150
     if vim.fn.argc() == 1 then
       local argv = tostring(vim.fn.argv(0))
-      local stat = (vim.uv or vim.loop).fs_stat(argv)
+      local stat = vim.uv.fs_stat(argv)
       if stat and stat.type == "directory" then
         require("lazy").load({ plugins = { plugin.name } })
       end
