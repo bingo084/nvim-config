@@ -4,8 +4,7 @@ return {
     plugins = {
       {
         name = "@vue/typescript-plugin",
-        location = vim.uv.os_uname().sysname == "Linux" and "/usr"
-          or "/opt/homebrew" .. "/lib/node_modules/@vue/typescript-plugin",
+        location = vim.fn.expand("$MASON/packages/vue-language-server"),
         languages = { "javascript", "typescript", "vue" },
       },
     },
