@@ -37,8 +37,8 @@ local function is_available()
 end
 
 local function try_mason_install()
-  local ok, registry = pcall(require, "mason-registry")
-  if not ok then
+  local registry = vim.npcall(require, "mason-registry")
+  if not registry then
     vim.notify(
       "gomodifytags: not found. Install via Mason or 'go install github.com/fatih/gomodifytags@latest'",
       vim.log.levels.WARN
@@ -47,8 +47,8 @@ local function try_mason_install()
   end
 
   registry.refresh(vim.schedule_wrap(function ()
-      local pkg_ok, pkg = pcall(registry.get_package, MASON_PKG)
-      if not pkg_ok then
+      local pkg = vim.npcall(registry.get_package, MASON_PKG)
+      if not pkg then
         vim.notify("gomodifytags: not available in Mason registry", vim.log.levels.ERROR)
         return
       end
@@ -139,6 +139,8 @@ local function build_cmd(file, action, tag, scope, override)
   return cmd
 end
 
+---@async
+---@return { start?: integer, lines?: string[] }?
 local function execute(cmd)
   local job = vim.async.await(3, vim.system, cmd, { text = true })
   vim.async.await(vim.schedule)
