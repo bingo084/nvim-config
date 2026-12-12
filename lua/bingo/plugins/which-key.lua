@@ -1,12 +1,10 @@
 ---@type LazySpec
 return {
   "folke/which-key.nvim",
-  ---@class wk.Opts
+  ---@type Partial<wk.Opts>
   opts = {
-    ---@type false | "classic" | "modern" | "helix"
     preset = "modern",
-    --- You can add any mappings here, or use `require('which-key').add()` later
-		---@type wk.Spec
+    ---@type wk.Spec[]
     spec = {
       { "<leader>a", group = "AI" },
       { "<leader>b", group = "Buffer" },
@@ -27,7 +25,6 @@ return {
       { "<leader>x", group = "Extract" },
     },
     icons = {
-      ---@type wk.IconRule[] | false
       rules = {
         -- Buffer
         { pattern = "delete", icon = "󰆴", color = "red" },
