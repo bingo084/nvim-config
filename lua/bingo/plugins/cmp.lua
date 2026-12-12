@@ -1,3 +1,12 @@
+---@param ctx blink.cmp.DrawItemContext
+local function kind_highlight(ctx)
+  if ctx.source_name == "Path" then
+    local _, hl = require("nvim-web-devicons").get_icon(ctx.label)
+    return hl or ctx.kind_hl
+  end
+  return ctx.kind_hl
+end
+
 ---@type LazySpec
 return {
   "saghen/blink.cmp",
@@ -18,7 +27,12 @@ return {
       ["<C-f>"] = false,
     },
     completion = {
-      list = { selection = { auto_insert = false } },
+      ---@type Partial<blink.cmp.CompletionListConfig>
+      list = {
+        ---@type Partial<blink.cmp.CompletionListSelectionConfig>
+        selection = { auto_insert = false },
+      },
+      ---@type Partial<blink.cmp.CompletionMenuConfig>
       menu = {
         border = "rounded",
         draw = {
@@ -31,37 +45,29 @@ return {
           components = {
             kind_icon = {
               text = function (ctx)
-                local icon = require("lspkind").symbolic(ctx.kind)
-                if vim.tbl_contains({ "Path" }, ctx.source_name) then
+                local icon = require("lspkind").symbol_map[ctx.kind] or ""
+                if ctx.source_name == "Path" then
                   icon = require("nvim-web-devicons").get_icon(ctx.label) or icon
                 end
                 return icon .. ctx.icon_gap
               end,
-              highlight = function (ctx)
-                local hl = ctx.kind_hl
-                if vim.tbl_contains({ "Path" }, ctx.source_name) then
-                  _, hl = require("nvim-web-devicons").get_icon(ctx.label)
-                end
-                return hl or ctx.kind_hl
-              end,
+              highlight = kind_highlight,
             },
-            kind = {
-              highlight = function (ctx)
-                local hl = ctx.kind_hl
-                if vim.tbl_contains({ "Path" }, ctx.source_name) then
-                  _, hl = require("nvim-web-devicons").get_icon(ctx.label)
-                end
-                return hl or ctx.kind_hl
-              end,
-            },
+            kind = { highlight = kind_highlight },
             source_name = {
               text = function (ctx) return "[" .. ctx.source_name .. "]" end,
             },
           },
         },
       },
-      documentation = { auto_show = true, window = { border = "rounded" } },
+      ---@type Partial<blink.cmp.CompletionDocumentationConfig>
+      documentation = {
+        auto_show = true,
+        ---@type Partial<blink.cmp.CompletionDocumentationWindowConfig>
+        window = { border = "rounded" },
+      },
     },
+    ---@type Partial<blink.cmp.SourceConfig>
     sources = {
       default = { "lsp", "path", "snippets", "buffer", "emoji", "nerdfont" },
       per_filetype = {
@@ -85,6 +91,7 @@ return {
         },
       },
     },
+    ---@type Partial<blink.cmp.CmdlineConfig>
     cmdline = {
       keymap = {
         ["<C-d>"] = { function (cmp) return cmp.select_next({ count = 5 }) end, "fallback" },
