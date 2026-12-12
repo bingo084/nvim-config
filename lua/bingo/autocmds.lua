@@ -19,17 +19,6 @@ vim.api.nvim_create_autocmd("BufWritePost", {
   desc = "Chezmoi apply after write",
 })
 
-vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "CursorHold" }, {
-  group = group,
-  callback = function ()
-    if vim.fn.getcmdwintype() ~= "" or vim.bo.buftype ~= "" then
-      return
-    end
-    vim.cmd("checktime")
-  end,
-  desc = "Reload buffer if it's changed externally",
-})
-
 vim.api.nvim_create_autocmd("CmdwinEnter", {
   group = group,
   callback = function (args)
