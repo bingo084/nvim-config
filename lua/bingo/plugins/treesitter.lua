@@ -5,15 +5,12 @@ return {
     branch = "main",
     build = ":TSUpdate",
     init = function ()
-      vim.api.nvim_create_autocmd("Filetype", {
+      vim.api.nvim_create_autocmd("FileType", {
         callback = function (args)
-          local lang = vim.treesitter.language.get_lang(args.match) or args.match
-          if vim.treesitter.language.add(lang) then
-            require("nvim-treesitter").install(lang):await(function ()
-              if vim.api.nvim_buf_is_valid(args.buf) then
-                vim.treesitter.start(args.buf, lang)
-              end
-            end)
+          if args.match ~= "" and vim.treesitter.get_parser(args.buf) then
+            vim.treesitter.start(args.buf)
+          else
+            vim.treesitter.stop(args.buf)
           end
         end,
       })
