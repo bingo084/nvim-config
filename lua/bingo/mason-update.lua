@@ -1,5 +1,5 @@
-local ok, registry = pcall(require, "mason-registry")
-if not ok then
+local registry = vim.npcall(require, "mason-registry")
+if not registry then
   return { outdated = {}, get_text = function () return "" end, has_updates = function () return false end }
 end
 
@@ -26,7 +26,7 @@ local function check(notify)
       vim.notify(table.concat(lines, "\n"), vim.log.levels.INFO, { title = "mason.nvim" })
     end
     if package.loaded.lualine then
-      require("lualine").refresh({ place = { "statusline" } })
+      package.loaded.lualine.refresh({ place = { "statusline" } })
     end
   end)
 end
