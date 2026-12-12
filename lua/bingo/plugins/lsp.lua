@@ -75,7 +75,7 @@ return {
           end, "Goto [R]eferences"
           )
           map("n", "gy", vim.lsp.buf.type_definition, "Goto Type Definition")
-          map("n", "lc", vim.lsp.codelens.run, "Run Code Lens")
+          map("n", "<leader>lc", vim.lsp.codelens.run, "Run Code Lens")
           map(
             { "n", "v", "i" }, "<A-Enter>", function () require("tiny-code-action").code_action({}) end, "Code Action"
           )
