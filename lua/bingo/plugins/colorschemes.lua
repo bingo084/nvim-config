@@ -1,21 +1,11 @@
----@param plugins LazySpec[]
-local function add_keys(plugins)
-  for i, v in pairs(plugins) do
-    local keys = { { "<leader>fC", function () Snacks.picker.colorschemes() end, desc = "Colorschemes" } }
-    if type(v) == "string" then
-      plugins[i] = { v, keys = keys }
-    elseif type(v) == "table" then
-      plugins[i] = vim.tbl_extend("keep", v, { keys = keys })
-    end
-  end
-  return plugins
-end
-return add_keys({
-  { "morhetz/gruvbox", version = false },
-  "folke/tokyonight.nvim",
-  "Mofiqul/dracula.nvim",
+---@type LazySpec
+return {
+  { "morhetz/gruvbox", lazy = true, version = false },
+  { "folke/tokyonight.nvim", lazy = true },
+  { "Mofiqul/dracula.nvim", lazy = true },
   {
     "catppuccin/nvim",
+    lazy = true,
     version = false,
     init = function () vim.cmd.colorscheme("catppuccin-nvim") end,
     name = "catppuccin",
@@ -31,6 +21,7 @@ return add_keys({
   },
   {
     "Mofiqul/vscode.nvim",
+    lazy = true,
     init = function ()
       -- vim.cmd.colorscheme("vscode")
 			-- Illuminate color
@@ -41,14 +32,13 @@ return add_keys({
     end,
     config = function () vim.g.vscode_italic_comment = 1 end,
   },
-  "tomasiser/vim-code-dark",
-  {
-    "martinsione/darkplus.nvim",
-  },
+  { "tomasiser/vim-code-dark", lazy = true },
+  { "martinsione/darkplus.nvim", lazy = true },
   {
     "navarasu/onedark.nvim",
+    lazy = true,
     opts = {
       style = "darker",
     },
   },
-})
+}

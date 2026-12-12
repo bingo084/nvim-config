@@ -206,6 +206,7 @@ return {
     { "<leader>fb", function () Snacks.picker.buffers() end, desc = "Buffers" },
     { "<leader>fB", function () Snacks.picker.buffers({ modified = true }) end, desc = "Modified Buffers" },
     { "<leader>fc", function () Snacks.picker.commands() end, desc = "Commands" },
+    { "<leader>fC", function () Snacks.picker.colorschemes() end, desc = "Colorschemes" },
     { "<leader>fd", function () Snacks.picker.diagnostics() end, desc = "Diagnostics" },
     { "<leader>fD", function () Snacks.picker.diagnostics_buffer() end, desc = "Buffer Diagnostics" },
     { "<leader>fe", function () Snacks.picker.diagnostics({ severity = "ERROR" }) end, desc = "Errors" },
