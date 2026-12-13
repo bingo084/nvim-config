@@ -26,9 +26,8 @@ return {
       { "<leader>o", group = "Options" },
       { "<leader>p", group = "Plugin" },
       { "<leader>r", group = "Reload" },
-      { "<leader>s", group = "Session/Snip" },
+      { "<leader>s", group = "Session" },
       { "<leader>t", group = "Terminal" },
-      { "<leader>T", group = "Treesitter" },
     },
     icons = {
       rules = {
