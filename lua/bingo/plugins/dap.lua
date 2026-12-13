@@ -21,7 +21,7 @@ return {
         elements = {
           "console",
         },
-        size = 0.35, -- 25% of total lines
+        size = 0.35, -- 35% of total lines
         position = "bottom",
       },
     },
@@ -35,9 +35,9 @@ return {
       vim.fn.sign_define(name, { text = text, texthl = name })
     end
 
-    dap.listeners.after.event_initialized["dapui_config"] = function () dapui.open({}) end
-    dap.listeners.before.event_terminated["dapui_config"] = function () dapui.close({}) end
-    dap.listeners.before.event_exited["dapui_config"] = function () dapui.close({}) end
+    dap.listeners.after.event_initialized["dapui_config"] = function () dapui.open() end
+    dap.listeners.before.event_terminated["dapui_config"] = function () dapui.close() end
+    dap.listeners.before.event_exited["dapui_config"] = function () dapui.close() end
   end,
   keys = {
     { "<leader>db", function () require("dap").toggle_breakpoint() end, desc = "Toggle Breakpoint" },
