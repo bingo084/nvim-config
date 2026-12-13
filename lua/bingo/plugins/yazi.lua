@@ -1,16 +1,9 @@
+local stat = vim.fn.argc() == 1 and vim.uv.fs_stat(tostring(vim.fn.argv(0)))
+
 ---@type LazySpec
 return {
   "mikavilpas/yazi.nvim",
-  init = function (plugin)
-    -- https://github.com/kevinm6/nvim/blob/0be7d3b1ece79ac5cca048ead5748681210defde/lua/plugins/editor/oil.lua#L150
-    if vim.fn.argc() == 1 then
-      local argv = tostring(vim.fn.argv(0))
-      local stat = vim.uv.fs_stat(argv)
-      if stat and stat.type == "directory" then
-        require("lazy").load({ plugins = { plugin.name } })
-      end
-    end
-  end,
+  lazy = not (stat and stat.type == "directory"),
   event = "BufNew */",
   ---@type YaziConfig
   opts = {
