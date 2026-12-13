@@ -20,12 +20,22 @@ map({ "n", "v" }, "<S-l>", "$", "Goto Line End")
 map("v", ">", ">gv", "Increase indent")
 map("v", "<", "<gv", "Decrease indent")
 -- Move text up and down
-map("v", "<C-A-j>", "<Esc><cmd>'<,'>m '>+1<CR>gv=gv", "Move Line Down")
-map("v", "<C-A-k>", "<Esc><cmd>'<,'>m '<-2<CR>gv=gv", "Move Line Up")
-map("n", "<C-A-j>", "<cmd>m .+1<CR>==", "Move Line Down")
-map("n", "<C-A-k>", "<cmd>m .-2<CR>==", "Move Line Up")
-map("i", "<C-A-j>", "<Esc><cmd>m .+1<CR>==gi", "Move Line Down")
-map("i", "<C-A-k>", "<Esc><cmd>m .-2<CR>==gi", "Move Line Up")
+local function map_move(key, down)
+  local opts = { expr = true, desc = down and "Move Line Down" or "Move Line Up" }
+  local function bind(mode, action)
+    vim.keymap.set(mode, key, function ()
+      local edge = down and vim.fn.line("$") or 1
+      if vim.fn.line(".") == edge or vim.fn.line("v") == edge then return "<Ignore>" end
+      return action
+    end, opts)
+  end
+  local move = down and "<cmd>m .+1<CR>==" or "<cmd>m .-2<CR>=="
+  bind("n", move)
+  bind("i", "<Esc>" .. move .. "gi")
+  bind("v", down and "<Esc><cmd>'<,'>m '>+1<CR>gv=gv" or "<Esc><cmd>'<,'>m '<-2<CR>gv=gv")
+end
+map_move("<C-A-j>", true)
+map_move("<C-A-k>", false)
 -- Quit write and quit
 map("n", "<leader>w", "<cmd>w<CR>", "Write")
 map("n", "<leader>W", "<cmd>wall<CR>", "Write All")
