@@ -9,9 +9,10 @@ return {
   },
   {
     "XXiaoA/atone.nvim",
+    cmd = "Atone",
     opts = {},
     keys = {
-      { "<leader>u", function () require("atone.core").toggle() end, desc = "Toggle Undo Tree" },
+      { "<leader>u", "<cmd>Atone toggle<cr>", desc = "Toggle Undo Tree" },
     },
   },
 }
