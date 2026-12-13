@@ -92,8 +92,22 @@ return {
   },
   {
     "dhruvasagar/vim-table-mode",
-    init = function () vim.g.table_mode_update_time = vim.o.updatetime end,
+    init = function ()
+      vim.g.table_mode_update_time = vim.o.updatetime
+      -- Toggling the plugin clears its auto-align hooks in all buffers.
+      vim.g.table_mode_auto_align = 0
+    end,
     cmd = "TableModeEnable",
+    config = function ()
+      vim.api.nvim_create_autocmd("CursorHold", {
+        group = vim.api.nvim_create_augroup("TableModeAlign"),
+        nested = true,
+        callback = function ()
+          if vim.b.table_mode_active == 1 and vim.bo.modified then vim.cmd("silent! TableModeRealign") end
+        end,
+        desc = "Realign tables in modified buffers",
+      })
+    end,
   },
   {
     "JuanZoran/Trans.nvim",
