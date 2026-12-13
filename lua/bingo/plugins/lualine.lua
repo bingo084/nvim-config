@@ -9,7 +9,6 @@ local diff = { "diff", symbols = { added = " ", modified = " ", removed = 
 local lazy = { require("lazy.status").updates, cond = require("lazy.status").has_updates, color = { fg = color.peach } }
 local mason = {
   function () return require("bingo.mason-update").get_text() end,
-  cond = function () return require("bingo.mason-update").has_updates() end,
   icon = "󱁤",
   color = { fg = color.yellow },
 }

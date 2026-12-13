@@ -1,36 +1,24 @@
-local registry = vim.npcall(require, "mason-registry")
-if not registry then
-  return { outdated = {}, get_text = function () return "" end, has_updates = function () return false end }
+local M = {}
+local count = 0
+
+function M.get_text()
+  return count > 0 and tostring(count) or ""
 end
 
-local M = {}
-
-M.outdated = {}
+local registry = vim.npcall(require, "mason-registry")
+if not registry then
+  return M
+end
 
 local function check()
   registry.refresh(function ()
-    local outdated = {}
-    for _, pkg in ipairs(registry.get_installed_packages()) do
-      local installed = pkg:get_installed_version()
-      local latest = pkg:get_latest_version()
-      if installed ~= latest then
-        table.insert(outdated, { name = pkg.name, current = installed, latest = latest })
-      end
-    end
-    M.outdated = outdated
+    count = vim.iter(registry.get_installed_packages()):filter(function (pkg)
+      return pkg:get_installed_version() ~= pkg:get_latest_version()
+    end):count()
     if package.loaded.lualine then
       package.loaded.lualine.refresh({ place = { "statusline" } })
     end
   end)
-end
-
-function M.get_text()
-  local n = #M.outdated
-  return n > 0 and (n .. "") or ""
-end
-
-function M.has_updates()
-  return #M.outdated > 0
 end
 
 local scheduled_check = vim.schedule_wrap(check)
