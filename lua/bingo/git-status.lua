@@ -1,10 +1,11 @@
 local M = {}
 
 ---@type { ahead: number, behind: number }
-M.status = { ahead = 0, behind = 0 }
+local status = { ahead = 0, behind = 0 }
 
 ---@type { cwd: string, is_repo: boolean }?
 local directory
+local watchers = {}
 local timer = vim.uv.new_timer()
 local debounce_timer = vim.uv.new_timer()
 local paused = false
@@ -26,7 +27,7 @@ local function git(args, callback)
 end
 
 local function set_status(ahead, behind)
-  M.status = { ahead = ahead, behind = behind }
+  status = { ahead = ahead, behind = behind }
   if package.loaded.lualine then
     package.loaded.lualine.refresh({ place = { "statusline" } })
   end
@@ -65,8 +66,6 @@ local function refresh()
   end
 end
 
-M.watchers = {}
-
 local function stop_watching()
   directory = nil
   if timer then
@@ -75,12 +74,12 @@ local function stop_watching()
   if debounce_timer then
     debounce_timer:stop()
   end
-  for _, watcher in ipairs(M.watchers) do
+  for _, watcher in ipairs(watchers) do
     if not watcher:is_closing() then
       watcher:close()
     end
   end
-  M.watchers = {}
+  watchers = {}
 end
 
 local function watch_git_dir()
@@ -110,7 +109,7 @@ local function watch_git_dir()
     for _, path in ipairs(paths_to_watch) do
       local watcher = vim.uv.new_fs_event()
       if watcher then
-        table.insert(M.watchers, watcher)
+        table.insert(watchers, watcher)
         watcher:start(path, { recursive = true }, debounced_update)
       end
     end
@@ -150,20 +149,16 @@ vim.api.nvim_create_autocmd("VimLeave", {
   end,
 })
 
-function M.get_status()
-  return M.status
-end
-
 function M.get_text()
-  local ahead = M.status.ahead
-  local behind = M.status.behind
+  local ahead = status.ahead
+  local behind = status.behind
   local ahead_str = ahead > 0 and ("↑" .. ahead) or ""
   local behind_str = behind > 0 and ("↓" .. behind) or ""
   return ahead_str .. behind_str
 end
 
 function M.get_level()
-  local max = math.max(M.status.ahead, M.status.behind)
+  local max = math.max(status.ahead, status.behind)
   return max > 15 and 3 or max > 10 and 2 or 1
 end
 
