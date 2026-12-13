@@ -74,7 +74,7 @@ return {
         lua = "rainbow-blocks",
       },
     },
-    event = "BufReadPost",
+    event = { "BufReadPost", "BufNewFile" },
   },
   {
     "iamcco/markdown-preview.nvim",
