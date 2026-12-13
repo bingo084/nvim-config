@@ -252,6 +252,17 @@ return {
       desc = "Scratch",
     },
     { "<leader>fw", function () Snacks.picker.grep_word() end, desc = "Words" },
+    {
+      "<leader>fw",
+      function ()
+        local lines = vim.fn.getregion(vim.fn.getpos("v"), vim.fn.getpos("."), { type = vim.fn.mode() })
+        -- Escape literal text, including Snacks' " --" separator for ripgrep arguments.
+        local search = vim.fn.escape(table.concat(lines, "\n"), [[\^$.*+?()[]{}|-]])
+        Snacks.picker.grep({ search = search, live = false, args = { "--multiline" } })
+      end,
+      mode = "x",
+      desc = "Search Selection",
+    },
     { "<leader>fz", function () Snacks.picker.zoxide() end, desc = "Zoxide" },
     { "<leader>f/", function () Snacks.picker.search_history() end, desc = "Search History" },
     {
