@@ -7,7 +7,7 @@ local M = {}
 
 M.outdated = {}
 
-local function check(notify)
+local function check()
   registry.refresh(function ()
     local outdated = {}
     for _, pkg in ipairs(registry.get_installed_packages()) do
@@ -18,13 +18,6 @@ local function check(notify)
       end
     end
     M.outdated = outdated
-    if notify and #outdated > 0 then
-      local lines = { "# Package Updates" }
-      for _, pkg in ipairs(outdated) do
-        table.insert(lines, "- **" .. pkg.name .. "**")
-      end
-      vim.notify(table.concat(lines, "\n"), vim.log.levels.INFO, { title = "mason.nvim" })
-    end
     if package.loaded.lualine then
       package.loaded.lualine.refresh({ place = { "statusline" } })
     end
@@ -40,14 +33,14 @@ function M.has_updates()
   return #M.outdated > 0
 end
 
+local scheduled_check = vim.schedule_wrap(check)
 local timer = vim.uv.new_timer()
 if timer then
-  timer:start(0, 3600000, vim.schedule_wrap(check))
+  timer:start(0, 3600000, scheduled_check)
 end
 
-local on_pkg_change = vim.schedule_wrap(function () check(false) end)
-registry:on("package:install:success", on_pkg_change)
-registry:on("package:uninstall:success", on_pkg_change)
+registry:on("package:install:success", scheduled_check)
+registry:on("package:uninstall:success", scheduled_check)
 
 vim.api.nvim_create_autocmd("VimLeave", {
   callback = function ()
