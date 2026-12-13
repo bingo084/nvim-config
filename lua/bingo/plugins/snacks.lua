@@ -41,7 +41,9 @@ return {
         Snacks.toggle
           .new({
             name = "Colorizer",
-            get = function () return require("colorizer").is_buffer_attached(0) end,
+            get = function ()
+              return package.loaded.colorizer ~= nil and require("colorizer").is_buffer_attached(0)
+            end,
             set = function (state)
               if state then
                 require("colorizer").attach_to_buffer(0)
@@ -75,7 +77,7 @@ return {
         Snacks.toggle
           .new({
             name = "Loclist",
-            get = function () return require("quicker").is_open(0) end,
+            get = function () return vim.fn.getloclist(0, { winid = 0 }).winid ~= 0 end,
             set = function ()
               require("quicker").toggle({
                 loclist = true,
@@ -90,7 +92,7 @@ return {
         Snacks.toggle
           .new({
             name = "Quickfix",
-            get = function () return require("quicker").is_open() end,
+            get = function () return vim.fn.getqflist({ winid = 0 }).winid ~= 0 end,
             set = function ()
               require("quicker").toggle({ focus = true, open_cmd_mods = { split = "botright" } })
             end,
@@ -101,7 +103,9 @@ return {
         Snacks.toggle
           .new({
             name = "Rainbow Delimiters",
-            get = function () return require("rainbow-delimiters").is_enabled(0) end,
+            get = function ()
+              return vim.g.loaded_rainbow_delimiters == true and require("rainbow-delimiters").is_enabled(0)
+            end,
             set = function () require("rainbow-delimiters").toggle(0) end,
           })
           :map("<leader>oR")
