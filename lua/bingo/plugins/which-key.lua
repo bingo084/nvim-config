@@ -106,13 +106,10 @@ return {
     },
   },
   config = function (_, opts)
-    local rules = require("which-key.icons").rules
-    local blocked_plugins = { "snacks.nvim", "noice.nvim" }
-    for i = #rules, 1, -1 do
-      if vim.tbl_contains(blocked_plugins, rules[i].plugin) then
-        table.remove(rules, i)
-      end
-    end
+    local icons = require("which-key.icons")
+    icons.rules = vim.iter(icons.rules):filter(function (rule)
+      return rule.plugin ~= "snacks.nvim" and rule.plugin ~= "noice.nvim"
+    end):totable()
     require("which-key").setup(opts)
   end,
   event = "VeryLazy",
