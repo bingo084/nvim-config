@@ -77,13 +77,10 @@ local function get_struct_name()
   local node = vim.treesitter.get_node()
   while node do
     if node:type() == "type_spec" then
-      for child in node:iter_children() do
-        if child:type() == "struct_type" then
-          local name_node = node:child(0)
-          if name_node then
-            return vim.treesitter.get_node_text(name_node, 0)
-          end
-        end
+      local type_node = node:field("type")[1]
+      local name_node = node:field("name")[1]
+      if type_node and type_node:type() == "struct_type" and name_node then
+        return vim.treesitter.get_node_text(name_node, 0)
       end
     end
     node = node:parent()
