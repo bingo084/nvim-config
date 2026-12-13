@@ -83,8 +83,8 @@ return {
         local function range()
           return { vim.fn.line("."), vim.fn.line("v") }
         end
-        map("v", "<leader>gr", function () gitsigns.reset_hunk(range()) end, "Reset Hunk")
-        map("v", "<leader>gs", function () gitsigns.stage_hunk(range()) end, "Toggle Stage Hunk")
+        map("x", "<leader>gr", function () gitsigns.reset_hunk(range()) end, "Reset Hunk")
+        map("x", "<leader>gs", function () gitsigns.stage_hunk(range()) end, "Toggle Stage Hunk")
         map("n", "<leader>gR", gitsigns.reset_buffer, "Reset Buffer")
         map("n", "<leader>gS", gitsigns.stage_buffer, "Toggle Stage Buffer")
         -- Text object

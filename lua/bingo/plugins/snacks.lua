@@ -186,7 +186,7 @@ return {
     { "<leader>bo", function () Snacks.bufdelete.other() end, desc = "Delete Other" },
     { "<leader>bO", function () Snacks.bufdelete.other({ force = true }) end, desc = "Force Delete Other" },
     -- Git
-    { "<leader>gB", function () Snacks.gitbrowse() end, desc = "Browse", mode = { "n", "v" } },
+    { "<leader>gB", function () Snacks.gitbrowse() end, desc = "Browse", mode = { "n", "x" } },
     -- Lazygit
     { "<leader>lg", function () Snacks.lazygit() end, desc = "Lazygit" },
     { "<leader>lG", function () Snacks.lazygit.log_file() end, desc = "Lazygit Current File" },

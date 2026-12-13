@@ -22,8 +22,8 @@ return {
       }
     end,
     keys = {
-      { "gc", mode = { "n", "v" } },
-      { "gb", mode = { "n", "v" } },
+      { "gc", mode = { "n", "x" } },
+      { "gb", mode = { "n", "x" } },
     },
   },
   {

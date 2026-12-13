@@ -32,7 +32,7 @@ return {
       {
         "<leader>lf",
         function () require("conform").format({ async = true }) end,
-        mode = { "n", "v" },
+        mode = { "n", "x" },
         desc = "Format",
       },
     },
