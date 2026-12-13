@@ -114,17 +114,4 @@ return {
     event = { "BufReadPre", "BufNewFile" },
   },
   { "b0o/SchemaStore.nvim", lazy = true },
-  {
-    "ThePrimeagen/refactoring.nvim",
-    opts = {},
-    keys = {
-      { "<leader>xf", ":Refactor extract ", mode = "x", desc = "Function" },
-      { "<leader>xF", ":Refactor extract_to_file ", mode = "x", desc = "Function to file" },
-      { "<leader>xv", ":Refactor extract_var ", mode = "x", desc = "Variable" },
-      { "<leader>iv", ":Refactor inline_var", mode = { "n", "x" }, desc = "Variable" },
-      { "<leader>if", ":Refactor inline_func", desc = "Function" },
-      { "<leader>xb", ":Refactor extract_block", desc = "Block" },
-      { "<leader>xB", ":Refactor extract_block_to_file", desc = "Block to file" },
-    },
-  },
 }
