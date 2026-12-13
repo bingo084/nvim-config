@@ -1,11 +1,6 @@
 ---@type LazySpec
 return {
   {
-    "norcalli/nvim-colorizer.lua",
-    config = function () require("colorizer").setup({ "*" }, { css = true }) end,
-    ft = { "css" },
-  },
-  {
     "numToStr/Comment.nvim",
     dependencies = {
       { "JoosepAlviste/nvim-ts-context-commentstring", opts = { enable_autocmd = false } },
