@@ -113,28 +113,6 @@ return {
         Snacks.toggle.option("showtabline", { off = 0, on = 2 }):map("<leader>ot")
         Snacks.toggle.option("wrap"):map("<leader>ow")
         Snacks.toggle.zen():map("<leader>oz")
-        -- -- Create some custom layouts
-        -- require("snacks.picker.config.layouts").default = {
-        -- 	hidden = { "preview" },
-        -- 	layout = {
-        -- 		backdrop = false,
-        -- 		row = 0.65,
-        -- 		width = 0.3,
-        -- 		min_width = 40,
-        -- 		anchor = "SW",
-        -- 		box = "vertical",
-        -- 		{ win = "preview", title = "{preview}", height = 0.35, border = true },
-        -- 		{
-        -- 			box = "vertical",
-        -- 			height = 0.3,
-        -- 			border = true,
-        -- 			title = "{title} {live} {flags}",
-        -- 			title_pos = "center",
-        -- 			{ win = "input", height = 1, border = "bottom" },
-        -- 			{ win = "list", border = "none" },
-        -- 		},
-        -- 	},
-        -- }
       end,
     })
     local lazygit_bufs = {}
