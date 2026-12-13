@@ -15,7 +15,14 @@ vim.api.nvim_create_autocmd({ "TextYankPost", "TextPutPost" }, {
 vim.api.nvim_create_autocmd("BufWritePost", {
   pattern = vim.fn.expand("~") .. "/.local/share/chezmoi/[^.]*",
   group = group,
-  callback = function () vim.cmd("!chezmoi apply --source-path %") end,
+  callback = function (ev)
+    local result = vim.system({ "chezmoi", "apply", "--source-path", ev.match }, { text = true }):wait()
+    if result.code ~= 0 or result.signal ~= 0 then
+      ---@type string
+      local err = vim.trim(result.stderr or "")
+      vim.notify(err ~= "" and err or "chezmoi apply failed", vim.log.levels.ERROR)
+    end
+  end,
   desc = "Chezmoi apply after write",
 })
 
