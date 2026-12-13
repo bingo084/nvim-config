@@ -90,7 +90,11 @@ return {
       { "<leader>mp", "<cmd>MarkdownPreviewToggle<CR>", desc = "Toggle Preview" },
     },
   },
-  { "dhruvasagar/vim-table-mode", cmd = "TableModeEnable" },
+  {
+    "dhruvasagar/vim-table-mode",
+    init = function () vim.g.table_mode_update_time = vim.o.updatetime end,
+    cmd = "TableModeEnable",
+  },
   {
     "JuanZoran/Trans.nvim",
     dependencies = { { "kkharji/sqlite.lua", version = false } },
