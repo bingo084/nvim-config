@@ -20,7 +20,6 @@ return {
       { "<leader>d", group = "Debug" },
       { "<leader>f", group = "Find" },
       { "<leader>g", group = "Git" },
-      { "<leader>i", group = "Inline" },
       { "<leader>l", group = "Lsp" },
       { "<leader>m", group = "Markdown" },
       { "<leader>n", group = "Notification" },
@@ -30,7 +29,6 @@ return {
       { "<leader>s", group = "Session/Snip" },
       { "<leader>t", group = "Terminal" },
       { "<leader>T", group = "Treesitter" },
-      { "<leader>x", group = "Extract" },
     },
     icons = {
       rules = {
@@ -79,10 +77,6 @@ return {
         rule("diff", "", "yellow"),
         rule("status", "󱖫", "blue"),
         rule("log", "", "cyan"),
-        -- Inline
-        rule("inline", "󰊈", "purple"),
-        rule("variable", "󰫧", "orange"),
-        rule("function", "󰊕", "blue"),
         -- Lsp
         rule("lsp", "󰒋", "orange"),
         rule("diagnostic", "󰒡", "red"),
@@ -111,9 +105,6 @@ return {
         -- Terminal
         rule("btop", "󰨇", "cyan"),
         rule("docker", "󰡨", "blue"),
-        -- Extract
-        rule("extract", "", "yellow"),
-        rule("^block", "󰆧", "blue"),
         -- Other
         rule("news", "", "blue"),
         rule("replace", "", "orange"),
