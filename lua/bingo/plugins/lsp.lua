@@ -3,16 +3,6 @@ return {
   {
     "neovim/nvim-lspconfig",
     config = function ()
-      local capabilities = require("blink.cmp").get_lsp_capabilities({
-        textDocument = {
-          foldingRange = {
-            dynamicRegistration = false,
-            lineFoldingOnly = true,
-          },
-        },
-      })
-      vim.lsp.config("*", { capabilities = capabilities })
-
       vim.diagnostic.config({
         update_in_insert = true,
         float = { border = "rounded" },
