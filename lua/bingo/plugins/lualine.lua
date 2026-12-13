@@ -123,7 +123,7 @@ return {
       lualine_y = { language_server, copilot, "encoding", "fileformat" },
       lualine_z = { { "progress", padding = { left = 1 } }, "location" },
     },
-    extensions = { "lazy", "man", "mason", "nvim-dap-ui", "oil", "toggleterm" },
+    extensions = { "lazy", "man", "mason", "nvim-dap-ui" },
   },
   event = "VeryLazy",
 }
