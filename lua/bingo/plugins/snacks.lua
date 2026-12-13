@@ -2,6 +2,23 @@
 _G.dd = function (...) return Snacks.debug.inspect(...) end
 _G.bt = function () return Snacks.debug.backtrace() end
 
+---@param name "Loclist"|"Quickfix"
+local function list_toggle(name)
+  local loclist = name == "Loclist"
+  return Snacks.toggle.new({
+    name = name,
+    get = function ()
+      local opts = { winid = 0 }
+      local list = loclist and vim.fn.getloclist(0, opts) or vim.fn.getqflist(opts)
+      return list.winid ~= 0
+    end,
+    set = function ()
+      require("quicker").toggle({ loclist = loclist, focus = true, open_cmd_mods = { split = "botright" } })
+    end,
+    notify = false,
+  })
+end
+
 local picker_common_keys = {
   ["<Space>"] = "select_and_next",
   ["<C-j>"] = { "history_forward", mode = { "i", "n" } },
@@ -74,31 +91,9 @@ return {
             set = function (state) require("ibl").update({ enabled = state }) end,
           })
           :map("<leader>oi")
-        Snacks.toggle
-          .new({
-            name = "Loclist",
-            get = function () return vim.fn.getloclist(0, { winid = 0 }).winid ~= 0 end,
-            set = function ()
-              require("quicker").toggle({
-                loclist = true,
-                focus = true,
-                open_cmd_mods = { split = "botright" },
-              })
-            end,
-            notify = false,
-          })
-          :map("<leader>ol")
+        list_toggle("Loclist"):map("<leader>ol")
         Snacks.toggle.line_number():map("<leader>oL")
-        Snacks.toggle
-          .new({
-            name = "Quickfix",
-            get = function () return vim.fn.getqflist({ winid = 0 }).winid ~= 0 end,
-            set = function ()
-              require("quicker").toggle({ focus = true, open_cmd_mods = { split = "botright" } })
-            end,
-            notify = false,
-          })
-          :map("<leader>oq")
+        list_toggle("Quickfix"):map("<leader>oq")
         Snacks.toggle.option("relativenumber"):map("<leader>or")
         Snacks.toggle
           .new({
