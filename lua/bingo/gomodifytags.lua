@@ -96,29 +96,22 @@ local function build_cmd(file, action, tag, scope, override)
   local cmd = { "gomodifytags", "-file", file, "-format", "json" }
 
   if scope.line1 and scope.line2 then
-    table.insert(cmd, "-line")
-    table.insert(cmd, scope.line1 .. "," .. scope.line2)
+    vim.list_extend(cmd, { "-line", scope.line1 .. "," .. scope.line2 })
   elseif scope.struct_name then
-    table.insert(cmd, "-struct")
-    table.insert(cmd, scope.struct_name)
+    vim.list_extend(cmd, { "-struct", scope.struct_name })
   else
     return nil
   end
 
   if action == "add" then
-    table.insert(cmd, "-add-tags")
-    table.insert(cmd, tag)
-    local transform = get_transform(tag)
-    table.insert(cmd, "-transform")
-    table.insert(cmd, transform)
+    vim.list_extend(cmd, { "-add-tags", tag })
+    vim.list_extend(cmd, { "-transform", get_transform(tag) })
     local template = M.config.tag_templates[tag]
     if template then
-      table.insert(cmd, "-template")
-      table.insert(cmd, template)
+      vim.list_extend(cmd, { "-template", template })
     end
   elseif action == "remove" then
-    table.insert(cmd, "-remove-tags")
-    table.insert(cmd, tag)
+    vim.list_extend(cmd, { "-remove-tags", tag })
   elseif action == "clear" then
     table.insert(cmd, "-clear-tags")
   end
