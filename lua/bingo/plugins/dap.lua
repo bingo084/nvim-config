@@ -41,14 +41,14 @@ return {
     dap.listeners.before.event_exited["dapui_config"] = function () dapui.close({}) end
   end,
   keys = {
-    { "<leader>db", "<cmd>lua require'dap'.toggle_breakpoint()<cr>", desc = "Toggle Breakpoint" },
-    { "<leader>dc", "<cmd>lua require'dap'.continue()<cr>", desc = "Continue" },
-    { "<leader>di", "<cmd>lua require'dap'.step_into()<cr>", desc = "Step Into" },
-    { "<leader>dl", "<cmd>lua require'dap'.run_last()<cr>", desc = "Run Last" },
-    { "<leader>do", "<cmd>lua require'dap'.step_over()<cr>", desc = "Step Over" },
-    { "<leader>dO", "<cmd>lua require'dap'.step_out()<cr>", desc = "Step Out" },
-    { "<leader>dr", "<cmd>lua require'dap'.repl.toggle()<cr>", desc = "Toggle Repl" },
-    { "<leader>du", "<cmd>lua require'dapui'.toggle()<cr>", desc = "Toggle UI" },
-    { "<leader>dx", "<cmd>lua require'dap'.terminate()<cr>", desc = "Exit" },
+    { "<leader>db", function () require("dap").toggle_breakpoint() end, desc = "Toggle Breakpoint" },
+    { "<leader>dc", function () require("dap").continue() end, desc = "Continue" },
+    { "<leader>di", function () require("dap").step_into() end, desc = "Step Into" },
+    { "<leader>dl", function () require("dap").run_last() end, desc = "Run Last" },
+    { "<leader>do", function () require("dap").step_over() end, desc = "Step Over" },
+    { "<leader>dO", function () require("dap").step_out() end, desc = "Step Out" },
+    { "<leader>dr", function () require("dap").repl.toggle() end, desc = "Toggle Repl" },
+    { "<leader>du", function () require("dapui").toggle() end, desc = "Toggle UI" },
+    { "<leader>dx", function () require("dap").terminate() end, desc = "Exit" },
   },
 }
