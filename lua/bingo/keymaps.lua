@@ -4,7 +4,7 @@ local function map(mode, key, action, desc)
 end
 -- Remap space as leader key
 vim.g.mapleader = " "
-map("", "<Space>", "<Nop>", "Leader Key")
+map({ "n", "x", "o" }, "<Space>", "<Nop>", "Leader Key")
 -- Distinguish <C-m> from <CR>, <C-i> from <Tab>
 map("n", "<CR>", "<CR>", "Enter")
 map("n", "<C-i>", "<C-i>", "Tab")
@@ -14,11 +14,11 @@ map("i", "<S-CR>", "<Esc>o", "New Line")
 -- Press jk fast to enter
 map("i", "jk", "<ESC>", "Esc")
 -- Easier move header and tail
-map({ "n", "v" }, "<S-h>", "^", "Goto Line Head")
-map({ "n", "v" }, "<S-l>", "$", "Goto Line End")
+map({ "n", "x" }, "<S-h>", "^", "Goto Line Head")
+map({ "n", "x" }, "<S-l>", "$", "Goto Line End")
 -- Easier indent
-map("v", ">", ">gv", "Increase indent")
-map("v", "<", "<gv", "Decrease indent")
+map("x", ">", ">gv", "Increase indent")
+map("x", "<", "<gv", "Decrease indent")
 -- Move text up and down
 local function map_move(key, down)
   local opts = { expr = true, desc = down and "Move Line Down" or "Move Line Up" }
