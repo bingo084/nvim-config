@@ -3,6 +3,9 @@ return {
   {
     "neovim/nvim-lspconfig",
     config = function ()
+      vim.lsp.codelens.enable(true)
+      vim.lsp.inlay_hint.enable(true)
+
       vim.diagnostic.config({
         update_in_insert = true,
         float = { border = "rounded" },
@@ -27,8 +30,6 @@ return {
       vim.api.nvim_create_autocmd("LspAttach", {
         group = group,
         callback = function (ev)
-          vim.lsp.codelens.enable(true, { bufnr = ev.buf })
-          vim.lsp.inlay_hint.enable(true, { bufnr = ev.buf })
           local function map(mode, key, action, desc)
             vim.keymap.set(mode, key, action, { buf = ev.buf, desc = desc })
           end
