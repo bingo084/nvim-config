@@ -93,7 +93,7 @@ local function get_transform(tag)
 end
 
 local function build_cmd(file, action, tag, scope, override)
-  local cmd = { "gomodifytags", "-file", file, "-format", "json" }
+  local cmd = { "gomodifytags", "-file", file, "-modified", "-format", "json" }
 
   if scope.line1 and scope.line2 then
     vim.list_extend(cmd, { "-line", scope.line1 .. "," .. scope.line2 })
@@ -131,8 +131,8 @@ end
 
 ---@async
 ---@return { start?: integer, lines?: string[] }?
-local function execute(cmd)
-  local job = vim.async.await(3, vim.system, cmd, { text = true })
+local function execute(cmd, stdin)
+  local job = vim.async.await(3, vim.system, cmd, { text = true, stdin = stdin })
   vim.async.await(vim.schedule)
   if job.code ~= 0 then
     vim.notify("gomodifytags: " .. (job.stderr or "unknown error"), vim.log.levels.ERROR)
@@ -195,12 +195,11 @@ local function run(cmd_opts, action, tags)
         return
       end
 
-      -- Each invocation reads from disk. Leave the final edit unsaved.
-      if vim.bo[buf].modified then
-        vim.api.nvim_buf_call(buf, function () vim.cmd("silent update") end)
-      end
       local tick = vim.api.nvim_buf_get_changedtick(buf)
-      local result = execute(cmd)
+      -- -modified expects the file name, byte count and contents, separated by newlines.
+      local content = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
+      local stdin = ("%s\n%d\n%s"):format(file, #content, content)
+      local result = execute(cmd, stdin)
       if not result or not vim.api.nvim_buf_is_loaded(buf) then
         return
       end
