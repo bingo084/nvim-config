@@ -19,18 +19,23 @@ local function list_toggle(name)
   })
 end
 
+local function picker_key(action)
+  return { action, mode = { "i", "n" } }
+end
+
 local picker_common_keys = {
   ["<Space>"] = "select_and_next",
-  ["<C-j>"] = { "history_forward", mode = { "i", "n" } },
-  ["<C-k>"] = { "history_back", mode = { "i", "n" } },
-  ["<C-/>"] = { "toggle_help_input", mode = { "i", "n" } },
-  ["<A-u>"] = { "preview_scroll_up", mode = { "i", "n" } },
-  ["<A-d>"] = { "preview_scroll_down", mode = { "i", "n" } },
-  ["<A-H>"] = { "layout_left", mode = { "i", "n" } },
-  ["<A-J>"] = { "layout_bottom", mode = { "i", "n" } },
-  ["<A-K>"] = { "layout_top", mode = { "i", "n" } },
-  ["<A-L>"] = { "layout_right", mode = { "i", "n" } },
+  ["<C-j>"] = picker_key("history_forward"),
+  ["<C-k>"] = picker_key("history_back"),
+  ["<C-/>"] = picker_key("toggle_help_input"),
+  ["<A-u>"] = picker_key("preview_scroll_up"),
+  ["<A-d>"] = picker_key("preview_scroll_down"),
+  ["<A-H>"] = picker_key("layout_left"),
+  ["<A-J>"] = picker_key("layout_bottom"),
+  ["<A-K>"] = picker_key("layout_top"),
+  ["<A-L>"] = picker_key("layout_right"),
 }
+
 ---@type LazySpec
 return {
   "folke/snacks.nvim",
@@ -237,8 +242,8 @@ return {
           win = {
             input = {
               keys = {
-                ["<c-n>"] = { "list_down", mode = { "n", "i" } },
-                ["<a-n>"] = { "scratch_new", mode = { "n", "i" } },
+                ["<c-n>"] = picker_key("list_down"),
+                ["<a-n>"] = picker_key("scratch_new"),
               },
             },
           },
