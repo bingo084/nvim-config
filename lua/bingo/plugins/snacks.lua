@@ -137,15 +137,19 @@ return {
         -- }
       end,
     })
-    vim.api.nvim_create_autocmd("TermOpen", {
+    local lazygit_bufs = {}
+    vim.api.nvim_create_autocmd({ "TermOpen", "TermClose" }, {
       group = group,
       pattern = "lazygit",
-      callback = function () require("bingo.git-status").pause() end,
-    })
-    vim.api.nvim_create_autocmd("TermClose", {
-      group = group,
-      pattern = "lazygit",
-      callback = function () require("bingo.git-status").resume() end,
+      callback = function (ev)
+        if ev.event == "TermOpen" then
+          if not next(lazygit_bufs) then require("bingo.git-status").pause() end
+          lazygit_bufs[ev.buf] = true
+        elseif lazygit_bufs[ev.buf] then
+          lazygit_bufs[ev.buf] = nil
+          if not next(lazygit_bufs) then require("bingo.git-status").resume() end
+        end
+      end,
     })
   end,
   ---@type snacks.Config
