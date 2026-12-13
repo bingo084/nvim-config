@@ -26,19 +26,16 @@ local filename = {
   "filename",
   file_status = false,
   color = function ()
-    local function is_new_file()
-      local path = vim.fn.expand("%:p")
-      return path ~= "" and vim.bo.buftype == "" and vim.uv.fs_stat(path) == nil
-    end
     if vim.bo.modified then
       return { fg = color.peach }
     elseif vim.bo.readonly then
       return { fg = color.overlay1 }
-    elseif is_new_file() then
-      return { fg = color.green }
-    else
-      return { fg = color.blue }
     end
+    local path = vim.api.nvim_buf_get_name(0)
+    if vim.bo.buftype == "" and path ~= "" and vim.uv.fs_stat(path) == nil then
+      return { fg = color.green }
+    end
+    return { fg = color.blue }
   end,
   padding = 0,
 }
