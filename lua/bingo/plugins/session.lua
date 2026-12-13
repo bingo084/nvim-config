@@ -68,7 +68,7 @@ return {
   opts = {
     use_git_branch = true,
     autoload = true,
-    ignored_dirs = { { os.getenv("HOME"), exact = true } },
+    ignored_dirs = { { "~", exact = true } },
   },
   keys = {
     { "<leader>sd", function () ps().delete_current() end, desc = "Delete Current" },
