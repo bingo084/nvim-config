@@ -66,7 +66,6 @@ return {
     })
   end,
   opts = {
-    silent = false,
     use_git_branch = true,
     autoload = true,
     ignored_dirs = { { os.getenv("HOME"), exact = true } },
