@@ -1,3 +1,11 @@
+---@param pattern string
+---@param icon string
+---@param color wk.Icon["color"]
+---@return wk.IconRule
+local function rule(pattern, icon, color)
+  return { pattern = pattern, icon = icon, color = color }
+end
+
 ---@type LazySpec
 return {
   "folke/which-key.nvim",
@@ -27,88 +35,97 @@ return {
     icons = {
       rules = {
         -- Buffer
-        { pattern = "delete", icon = "󰆴", color = "red" },
+        rule("delete", "󰆴", "red"),
         -- Copilot
-        { pattern = "panel", icon = "", color = "blue" },
-        { pattern = "list", icon = "", color = "cyan" },
-        { pattern = "copilot", icon = "", color = "green" },
-        { pattern = "close", icon = "󱎘", color = "red" },
+        rule("panel", "", "blue"),
+        rule("list", "", "cyan"),
+        rule("copilot", "", "green"),
+        rule("close", "󱎘", "red"),
         -- Debug
-        { pattern = "breakpoint", icon = "", color = "red" },
-        { pattern = "continue", icon = "", color = "green" },
-        { pattern = "run last", icon = "", color = "green" },
-        { pattern = "step into", icon = "", color = "green" },
-        { pattern = "step out", icon = "", color = "green" },
-        { pattern = "step over", icon = "", color = "green" },
-        { pattern = "repl", icon = "", color = "blue" },
-        { pattern = "ui", icon = "󰙵", color = "cyan" },
+        rule("breakpoint", "", "red"),
+        rule("continue", "", "green"),
+        rule("run last", "", "green"),
+        rule("step into", "", "green"),
+        rule("step out", "", "green"),
+        rule("step over", "", "green"),
+        rule("repl$", "", "blue"),
+        rule("ui$", "󰙵", "cyan"),
         -- Find
-        { pattern = "command", icon = "", color = "purple" },
-        { pattern = "color", icon = "", color = "orange" },
-        { pattern = "grep", icon = "󱎸", color = "azure" },
-        { pattern = "help", icon = "󰋗", color = "blue" },
-        { pattern = "highlight", icon = "", color = "orange" },
-        { pattern = "icon", icon = "󰞅", color = "yellow" },
-        { pattern = "keymap", icon = "󰌌", color = "azure" },
-        { pattern = "config", icon = "", color = "blue" },
-        { pattern = "man", icon = "󱚊", color = "cyan" },
-        { pattern = "project", icon = "", color = "blue" },
-        { pattern = "resume", icon = "", color = "green" },
-        { pattern = "word", icon = "", color = "azure" },
-        { pattern = "zoxide", icon = "", color = "yellow" },
-        { pattern = "history", icon = "", color = "cyan" },
+        rule("command", "", "purple"),
+        rule("color", "", "orange"),
+        rule("errors$", "", "red"),
+        rule("grep", "󱎸", "azure"),
+        rule("help", "󰋗", "blue"),
+        rule("highlight", "", "orange"),
+        rule("icon", "󰞅", "yellow"),
+        rule("^jumps$", "", "cyan"),
+        rule("keymap", "󰌌", "azure"),
+        rule("config", "", "blue"),
+        rule("^man ", "󱚊", "cyan"),
+        rule("project", "", "blue"),
+        rule("resume", "", "green"),
+        rule("scratch", "", "yellow"),
+        rule("^todo", "", "yellow"),
+        rule("word", "", "azure"),
+        rule("zoxide", "", "yellow"),
+        rule("history", "", "cyan"),
         -- Git
-        { pattern = "git", icon = "󰊢", color = "red" },
-        { pattern = "blame", icon = "󰕚", color = "orange" },
-        { pattern = "preview", icon = "", color = "azure" },
-        { pattern = "reset", icon = "", color = "red" },
-        { pattern = "stage", icon = "", color = "green" },
-        { pattern = "browse", icon = "", color = "orange" },
-        { pattern = "diff", icon = "", color = "yellow" },
-        { pattern = "status", icon = "󱖫", color = "blue" },
-        { pattern = "log", icon = "", color = "cyan" },
+        rule("git", "󰊢", "red"),
+        rule("blame", "", "orange"),
+        rule("preview", "", "azure"),
+        rule("reset", "", "red"),
+        rule("stage", "", "green"),
+        rule("browse", "", "orange"),
+        rule("diff", "", "yellow"),
+        rule("status", "󱖫", "blue"),
+        rule("log", "", "cyan"),
         -- Inline
-        { pattern = "inline", icon = "󰊈", color = "purple" },
-        { pattern = "variable", icon = "󰫧", color = "orange" },
-        { pattern = "function", icon = "󰊕", color = "blue" },
+        rule("inline", "󰊈", "purple"),
+        rule("variable", "󰫧", "orange"),
+        rule("function", "󰊕", "blue"),
         -- Lsp
-        { pattern = "lsp", icon = "󰒋", color = "orange" },
-        { pattern = "diagnostic", icon = "󰒡", color = "red" },
-        { pattern = "format", icon = "󰣟", color = "green" },
-        { pattern = "info", icon = "", color = "blue" },
-        { pattern = "install", icon = "󰏓", color = "green" },
-        { pattern = "rename", icon = "󰑕", color = "orange" },
+        rule("lsp", "󰒋", "orange"),
+        rule("diagnostic", "󰒡", "red"),
+        rule("incoming calls", "", "green"),
+        rule("outgoing calls", "", "blue"),
+        rule("info", "", "blue"),
+        rule("install", "󰏓", "green"),
+        rule("rename", "󰑕", "orange"),
         -- Markdown
-        { pattern = "markdown", icon = "󰍔", color = "cyan" },
+        rule("markdown", "󰍔", "cyan"),
         -- Notification
-        { pattern = "dismiss", icon = "󱎘", color = "red" },
+        rule("dismiss", "󱎘", "red"),
         -- Options
-        { pattern = "option", icon = "", color = "yellow" },
+        rule("option", "", "yellow"),
         -- Plugin
-        { pattern = "plugin", icon = "", color = "orange" },
-        { pattern = "check", icon = "", color = "azure" },
-        { pattern = "home", icon = "", color = "green" },
-        { pattern = "update", icon = "󰏕", color = "red" },
+        rule("plugin", "", "orange"),
+        rule("check", "", "azure"),
+        rule("home", "", "green"),
+        rule("^profile$", "", "orange"),
+        rule("update", "󰏕", "red"),
         -- Reload
-        { pattern = "load", icon = "󰦛", color = "cyan" },
-        { pattern = "lua", icon = "󰢱", color = "blue" },
+        rule("load", "󰦛", "cyan"),
+        rule("luafile", "󰢱", "blue"),
         -- Session
-        { pattern = "save", icon = "", color = "green" },
-        { pattern = "edit", icon = "", color = "yellow" },
+        rule("save", "", "green"),
         -- Terminal
-        { pattern = "btop", icon = "󰨇", color = "cyan" },
-        { pattern = "docker", icon = "󰡨", color = "blue" },
+        rule("btop", "󰨇", "cyan"),
+        rule("docker", "󰡨", "blue"),
         -- Extract
-        { pattern = "extract", icon = "", color = "yellow" },
-        -- Write
-        { pattern = "write", icon = "", color = "green" },
+        rule("extract", "", "yellow"),
+        rule("^block", "󰆧", "blue"),
+        -- Other
+        rule("news", "", "blue"),
+        rule("replace", "", "orange"),
+        rule("treesitter", "", "green"),
+        rule("write", "", "green"),
       },
     },
   },
   config = function (_, opts)
     local icons = require("which-key.icons")
-    icons.rules = vim.iter(icons.rules):filter(function (rule)
-      return rule.plugin ~= "snacks.nvim" and rule.plugin ~= "noice.nvim"
+    icons.rules = vim.iter(icons.rules):filter(function (item)
+      return item.plugin ~= "snacks.nvim" and item.plugin ~= "noice.nvim"
     end):totable()
     require("which-key").setup(opts)
   end,
