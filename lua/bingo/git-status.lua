@@ -97,55 +97,95 @@ local function watch_git_dir()
     end
 
     dir.is_repo = true
-    refresh()
     local git_dir, common_dir = job.stdout:match("^([^\n]+)\n([^\n]+)")
-    local heads = common_dir .. "/refs/heads"
-
+    local branch, upstream = new_watcher(), new_watcher()
+    local branch_ref, upstream_ref
+    local initialized = false
+    local pending = {}
     local scheduled_update ---@type fun()
-    local function debounced_update()
+    local function debounced_update(event)
       if dir == directory and debounce_timer then
+        pending[event] = true
         debounce_timer:start(100, 0, scheduled_update)
       end
     end
 
-    local branch = new_watcher()
-    local function watch_branch()
-      if not branch then
+    local function watch_ref(watcher, ref)
+      if not watcher then
         return
       end
-      branch:stop()
-      local head = vim.npcall(vim.fn.readfile, git_dir .. "/HEAD", "", 1) or {}
-      local ref = (head[1] or ""):match("^ref: (refs/heads/.+/.+)$")
+      watcher:stop()
       if not ref then
         return
       end
       -- Linux watches are not recursive. Packed refs may lack a directory.
-      for parent in vim.fs.parents(common_dir .. "/" .. ref) do
-        if parent == heads or branch:start(parent, {}, debounced_update) then
+      local path = common_dir .. "/" .. ref
+      for parent in vim.fs.parents(path) do
+        local target = vim.fs.basename(path)
+        if watcher:start(parent, {}, function (_, name)
+          if name == target then
+            debounced_update("refs")
+          end
+        end) then
           break
         end
+        path = parent
       end
     end
 
-    scheduled_update = schedule_current(function ()
-      watch_branch()
-      update()
-      vim.api.nvim_exec_autocmds("User", { pattern = "BingoGitRefsChanged", modeline = false })
-    end)
+    local function watch_refs()
+      local changes = pending
+      pending = {}
+      local head = vim.npcall(vim.fn.readfile, git_dir .. "/HEAD", "", 1) or {}
+      local ref = (head[1] or ""):match("^ref: (refs/heads/.+)$")
+      local switched = ref ~= branch_ref
+      branch_ref = ref
+      watch_ref(branch, ref)
 
-    for _, path in ipairs({ git_dir, heads, common_dir .. "/refs/remotes" }) do
+      local function watch_upstream(tracking)
+        local moved = tracking ~= upstream_ref
+        upstream_ref = tracking
+        watch_ref(upstream, tracking)
+        if not initialized then
+          initialized = true
+          refresh()
+        elseif changes.refs or moved then
+          update()
+          vim.api.nvim_exec_autocmds("User", { pattern = "BingoGitRefsChanged", modeline = false })
+        end
+      end
+
+      -- Only ask Git for the tracking ref on branch or configuration changes.
+      if ref and (switched or changes.config) then
+        git({ "for-each-ref", "--count=1", "--format=%(upstream)", ref }, function (result)
+          if branch_ref == ref then
+            watch_upstream(result.stdout:match("^(refs/[^\n]+)"))
+          end
+        end)
+      else
+        watch_upstream(ref and upstream_ref)
+      end
+    end
+
+    scheduled_update = schedule_current(watch_refs)
+    local function watch_dir(path)
       local watcher = new_watcher()
       if watcher then
-        -- Git replaces HEAD on checkout, so watch its parent directory.
-        local watch_head = path == git_dir
-        watcher:start(path, { recursive = not watch_head }, function (_, name)
-          if not watch_head or name == "HEAD" then
-            debounced_update()
+        -- Git replaces HEAD and config atomically. Worktrees share config.
+        watcher:start(path, {}, function (_, name)
+          if (path == git_dir and name == "HEAD") or (path == common_dir and name == "packed-refs") then
+            debounced_update("refs")
+          elseif name == "config" or name == "config.worktree" then
+            debounced_update("config")
           end
         end)
       end
     end
-    watch_branch()
+    watch_dir(git_dir)
+    if common_dir ~= git_dir then
+      watch_dir(common_dir)
+    end
+    watch_refs()
   end)
 end
 
