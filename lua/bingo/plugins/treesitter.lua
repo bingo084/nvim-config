@@ -42,19 +42,33 @@ return {
       end
       -- select
       local select_mode = { "x", "o" }
+      local function map_text(key, query, group)
+        local plug = "<Plug>(treesitter-select)" .. key
+        map(select_mode, plug, select, query, group)
+        vim.keymap.set(select_mode, key, function ()
+          if vim.bo.filetype ~= "markdown" then return plug end
+          local parser = vim.treesitter.get_parser()
+          if not parser then return key end
+          local pos = vim.pos.cursor()
+          parser:parse({ pos.row, pos.row + 1 })
+          local lang = parser:language_for_range({ pos.row, pos.col, pos.row, pos.col + 1 }):lang()
+          return (lang == "markdown" or lang == "markdown_inline") and key or plug
+        end, { expr = true, desc = query })
+      end
       map(select_mode, "ac", select, "@class.outer")
       map(select_mode, "ic", select, "@class.inner")
       map(select_mode, "af", select, "@function.outer")
       map(select_mode, "if", select, "@function.inner")
       map(select_mode, "ai", select, "@conditional.outer")
       map(select_mode, "ii", select, "@conditional.inner")
-      map(select_mode, "ap", select, "@parameter.outer")
-      map(select_mode, "ip", select, "@parameter.inner")
+      map_text("ap", "@parameter.outer")
+      map_text("ip", "@parameter.inner")
       map(select_mode, "aL", select, "@loop.outer")
       map(select_mode, "iL", select, "@loop.inner")
       map(select_mode, "ar", select, "@return.outer")
       map(select_mode, "ir", select, "@return.inner")
-      map(select_mode, { "as", "is" }, select, "@local.scope", "locals")
+      map_text("as", "@local.scope", "locals")
+      map_text("is", "@local.scope", "locals")
       -- swap
       map("n", "gp", swap.swap_next, "@parameter.inner")
       map("n", "gP", swap.swap_previous, "@parameter.inner")
