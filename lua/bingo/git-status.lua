@@ -3,8 +3,9 @@ local M = {}
 ---@type { ahead: number, behind: number }
 local status = { ahead = 0, behind = 0 }
 
----@type { cwd: string, git_dir?: string }?
+---@type { cwd: string, git_dir: string }?
 local directory
+local pending_dir
 local fetches = {}
 local watchers = {}
 local timer = vim.uv.new_timer()
@@ -58,13 +59,14 @@ local function update(tracking)
 end
 
 local function start_fetching()
-  if paused or not timer or timer:is_closing() or not directory or not directory.git_dir then
+  local dir = directory
+  if not dir or pending_dir or paused or not timer or timer:is_closing() or timer:is_active() then
     return
   end
-  local git_dir = directory.git_dir
-  local opts = { cwd = directory.cwd, stdout = false, stderr = false }
+  local git_dir = dir.git_dir
   timer:start(0, 60000, function ()
-    if not fetches[git_dir] then
+    if not pending_dir and not fetches[git_dir] then
+      local opts = { cwd = dir.cwd, stdout = false, stderr = false }
       -- Release the slot even if we change directories before the fetch finishes.
       fetches[git_dir] = vim.system({ "git", "fetch" }, opts, function () fetches[git_dir] = nil end)
     end
@@ -72,6 +74,7 @@ local function start_fetching()
 end
 
 local function stop_watching()
+  pending_dir = nil
   directory = nil
   if timer then
     timer:stop()
@@ -95,20 +98,37 @@ local function new_watcher()
   return watcher
 end
 
-local function watch_git_dir()
-  if directory then
-    stop_watching()
-    set_status(0, 0)
-  end
+local function resolve_directory(on_change)
   local dir = { cwd = vim.fn.getcwd() }
-  directory = dir
-  git({ "rev-parse", "--absolute-git-dir", "--path-format=absolute", "--git-common-dir" }, function (job)
-    if job.code ~= 0 then
+  local function on_exit(job)
+    if pending_dir ~= dir then
       return
     end
-
+    pending_dir = nil
     local git_dir, common_dir = job.stdout:match("^([^\n]+)\n([^\n]+)")
-    dir.git_dir = git_dir
+    if directory then
+      if job.code == 0 and directory.git_dir == git_dir then
+        directory.cwd = dir.cwd
+        start_fetching()
+        return
+      end
+      stop_watching()
+      set_status(0, 0)
+    end
+    if job.code == 0 then
+      dir.git_dir = git_dir
+      directory = dir
+      on_change(dir, git_dir, common_dir)
+    end
+  end
+
+  pending_dir = dir
+  local cmd = { "git", "rev-parse", "--absolute-git-dir", "--path-format=absolute", "--git-common-dir" }
+  vim.system(cmd, { cwd = dir.cwd, text = true }, vim.schedule_wrap(on_exit))
+end
+
+local function watch_git_dir()
+  resolve_directory(function (dir, git_dir, common_dir)
     local branch, upstream = new_watcher(), new_watcher()
     local branch_ref, upstream_ref
     local resolving
