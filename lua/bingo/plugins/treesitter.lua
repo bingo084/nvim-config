@@ -42,31 +42,41 @@ return {
       end
       -- select
       local select_mode = { "x", "o" }
+      local function in_code()
+        if vim.bo.filetype ~= "markdown" then return true end
+        local parser = vim.treesitter.get_parser()
+        if not parser then return false end
+        local pos = vim.pos.cursor()
+        parser:parse({ pos.row, pos.row + 1 })
+        local node = vim.treesitter.get_node()
+        if not node or node:type() ~= "code_fence_content" then return false end
+        local lang = parser:language_for_range({ pos.row, pos.col, pos.row, pos.col + 1 }):lang()
+        return lang ~= "markdown" and lang ~= "markdown_inline"
+      end
+
       local function map_text(key, query, group)
+        local native = vim.list_contains({ "ap", "ip", "as", "is" }, key)
         local plug = "<Plug>(treesitter-select)" .. key
         map(select_mode, plug, select, query, group)
         vim.keymap.set(select_mode, key, function ()
-          if vim.bo.filetype ~= "markdown" then return plug end
-          local parser = vim.treesitter.get_parser()
-          if not parser then return key end
-          local pos = vim.pos.cursor()
-          parser:parse({ pos.row, pos.row + 1 })
-          local lang = parser:language_for_range({ pos.row, pos.col, pos.row, pos.col + 1 }):lang()
-          return (lang == "markdown" or lang == "markdown_inline") and key or plug
+          if in_code() then return plug end
+          if native then return key end
+          -- Cancel pending operators without dropping an existing Visual selection.
+          return vim.fn.mode(1):sub(1, 2) == "no" and "<Esc>" or "<Ignore>"
         end, { expr = true, desc = query })
       end
       map(select_mode, "ac", select, "@class.outer")
       map(select_mode, "ic", select, "@class.inner")
-      map(select_mode, "af", select, "@function.outer")
-      map(select_mode, "if", select, "@function.inner")
-      map(select_mode, "ai", select, "@conditional.outer")
-      map(select_mode, "ii", select, "@conditional.inner")
+      map_text("af", "@function.outer")
+      map_text("if", "@function.inner")
+      map_text("ai", "@conditional.outer")
+      map_text("ii", "@conditional.inner")
       map_text("ap", "@parameter.outer")
       map_text("ip", "@parameter.inner")
-      map(select_mode, "aL", select, "@loop.outer")
-      map(select_mode, "iL", select, "@loop.inner")
-      map(select_mode, "ar", select, "@return.outer")
-      map(select_mode, "ir", select, "@return.inner")
+      map_text("aL", "@loop.outer")
+      map_text("iL", "@loop.inner")
+      map_text("ar", "@return.outer")
+      map_text("ir", "@return.inner")
       map_text("as", "@local.scope", "locals")
       map_text("is", "@local.scope", "locals")
       -- swap
