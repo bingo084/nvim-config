@@ -32,7 +32,9 @@ return {
         },
       },
     },
-    config = function ()
+    config = function (_, opts)
+      require("nvim-treesitter-textobjects").setup(opts)
+
       local move = require("nvim-treesitter-textobjects.move")
       local select = require("nvim-treesitter-textobjects.select").select_textobject
       local swap = require("nvim-treesitter-textobjects.swap")
