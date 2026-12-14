@@ -52,7 +52,8 @@ local modified_buffer = {
   function ()
     local current = vim.api.nvim_get_current_buf()
     local count = vim.iter(vim.api.nvim_list_bufs()):filter(function (buf)
-      return buf ~= current and vim.bo[buf].modified
+      local bo = vim.bo[buf]
+      return buf ~= current and bo.modified and (bo.buflisted or bo.modifiable)
     end):count()
     return count > 0 and count or ""
   end,
@@ -97,8 +98,22 @@ local language_server = {
   end,
 }
 
+local function ignore_focus()
+  return vim.fn.win_gettype() == "popup" and vim.bo.buftype ~= "acwrite"
+end
+
+local group = vim.api.nvim_create_augroup("LualineRefresh")
+vim.api.nvim_create_autocmd("WinEnter", {
+  group = group,
+  callback = vim.schedule_wrap(function ()
+    -- Lualine's tab-wide refresh skips floating windows.
+    if package.loaded.lualine and ignore_focus() then
+      package.loaded.lualine.refresh({ scope = "window", place = { "statusline" }, force = true })
+    end
+  end),
+})
 vim.api.nvim_create_autocmd({ "RecordingEnter", "RecordingLeave" }, {
-  group = vim.api.nvim_create_augroup("LualineRecordingComponent"),
+  group = group,
   callback = function ()
     if package.loaded.lualine then
       package.loaded.lualine.refresh({ place = { "statusline" } })
@@ -123,6 +138,7 @@ return {
       component_separators = { left = "", right = "" },
       section_separators = { left = "", right = "" },
       globalstatus = true,
+      ignore_focus = ignore_focus,
     },
     sections = {
       lualine_a = { mode },
