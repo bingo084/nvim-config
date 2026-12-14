@@ -11,6 +11,7 @@ return {
         sh = { "shfmt" },
         markdown = { "markdownlint" },
         javascript = { "prettierd" },
+        javascriptreact = { "prettierd" },
         typescript = { "prettierd" },
         typescriptreact = { "prettierd" },
         sql = { "sql_formatter" },
