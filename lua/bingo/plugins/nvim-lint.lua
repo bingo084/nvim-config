@@ -6,13 +6,29 @@ return {
       local lint = require("lint")
       lint.linters_by_ft = { markdown = { "markdownlint" } }
 
+      ---@param buf integer
+      local function can_lint(buf)
+        local bo = vim.bo[buf]
+        if bo.buftype ~= "" then return false end
+        local ft = bo.filetype
+        local names = lint.linters_by_ft[ft] ---@type string[]?
+        if names then return #names > 0 end
+        if not ft:find(".", 1, true) then return false end
+        -- nvim-lint also matches individual parts of compound filetypes.
+        for part in ft:gmatch("[^.]+") do
+          local linters = lint.linters_by_ft[part]
+          if linters and #linters > 0 then return true end
+        end
+        return false
+      end
+
       local function lint_after_edit(buf)
         local tick = vim.api.nvim_buf_get_changedtick(buf)
         vim.defer_fn(function ()
           if not vim.api.nvim_buf_is_loaded(buf) or vim.api.nvim_buf_get_changedtick(buf) ~= tick then
             return
           end
-          if vim.bo[buf].buftype == "" then
+          if can_lint(buf) then
             vim.api.nvim_buf_call(buf, lint.try_lint)
           end
         end, 250)
@@ -21,14 +37,14 @@ return {
       vim.api.nvim_create_autocmd({ "BufReadPost", "BufNewFile", "TextChanged" }, {
         group = vim.api.nvim_create_augroup("nvim-lint"),
         callback = function (args)
-          if vim.bo[args.buf].buftype ~= "" then
+          if not can_lint(args.buf) then
             return
           end
           -- markdownlint reports MD012 for an empty new buffer.
           if args.event == "BufNewFile" and vim.fn.wordcount().bytes == 0 then
             return
           end
-          if args.event == "TextChanged" and lint.linters_by_ft[vim.bo[args.buf].filetype] then
+          if args.event == "TextChanged" then
             lint_after_edit(args.buf)
           else
             lint.try_lint()
