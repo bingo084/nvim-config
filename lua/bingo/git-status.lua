@@ -1,9 +1,10 @@
 local M = {}
 
----@type { ahead: number, behind: number }
-local status = { ahead = 0, behind = 0 }
+---@type number, number
+local ahead, behind = 0, 0
+local count_id = 0
 
----@type { cwd: string, git_dir: string }?
+---@type { cwd: string, git_dir: string, common_dir: string }?
 local directory
 local pending_dir
 local fetches = {}
@@ -28,15 +29,14 @@ local function git(args, callback)
   end
 end
 
-local function set_status(ahead, behind)
-  status = { ahead = ahead, behind = behind }
+local function set_status(left, right)
+  ahead, behind = tonumber(left) or 0, tonumber(right) or 0
   if package.loaded.lualine then
     package.loaded.lualine.refresh({ place = { "statusline" } })
   end
 end
 
-local count_id = 0
-local function update(tracking)
+local function update_counts(tracking)
   count_id = count_id + 1
   local id = count_id
   if not tracking then
@@ -45,16 +45,10 @@ local function update(tracking)
   end
 
   git({ "rev-list", "--left-right", "--count", "HEAD...@{upstream}", "--" }, function (job)
-    if id ~= count_id then
-      return
+    if id == count_id then
+      local output = job.code == 0 and job.stdout or ""
+      set_status(output:match("^(%d+)%s+(%d+)"))
     end
-    if job.code ~= 0 then
-      set_status(0, 0)
-      return
-    end
-
-    local ahead, behind = job.stdout:match("^(%d+)%s+(%d+)")
-    set_status(tonumber(ahead) or 0, tonumber(behind) or 0)
   end)
 end
 
@@ -73,6 +67,12 @@ local function start_fetching()
   end)
 end
 
+local function close(handle)
+  if handle and not handle:is_closing() then
+    handle:close()
+  end
+end
+
 local function stop_watching()
   pending_dir = nil
   directory = nil
@@ -83,9 +83,7 @@ local function stop_watching()
     debounce_timer:stop()
   end
   for _, watcher in ipairs(watchers) do
-    if not watcher:is_closing() then
-      watcher:close()
-    end
+    close(watcher)
   end
   watchers = {}
 end
@@ -98,27 +96,133 @@ local function new_watcher()
   return watcher
 end
 
-local function resolve_directory(on_change)
+local function watch_ref(watcher, common_dir, ref, changed)
+  if not watcher then
+    return
+  end
+  watcher:stop()
+  if not ref then
+    return
+  end
+
+  -- Linux watches are not recursive. Packed refs may lack a directory.
+  local path = common_dir .. "/" .. ref
+  for parent in vim.fs.parents(path) do
+    local target = vim.fs.basename(path)
+    if watcher:start(parent, {}, function (_, name)
+      if name == target then
+        changed("refs")
+      end
+    end) then
+      return
+    end
+    path = parent
+  end
+end
+
+local function watch_git_files(dir, changed)
+  -- Git replaces HEAD and config atomically. Worktrees share config.
+  local paths = { [dir.git_dir] = true, [dir.common_dir] = true }
+  for path in pairs(paths) do
+    local watcher = new_watcher()
+    if watcher then
+      watcher:start(path, {}, function (_, name)
+        if (path == dir.git_dir and name == "HEAD") or (path == dir.common_dir and name == "packed-refs") then
+          changed("refs")
+        elseif name == "config" or name == "config.worktree" then
+          changed("config")
+        end
+      end)
+    end
+  end
+end
+
+local function watch_worktree(dir)
+  local branch, upstream = new_watcher(), new_watcher()
+  local branch_ref, upstream_ref, resolving
+  local initialized = false
+  local pending = {}
+  local scheduled_update ---@type fun()
+
+  local function changed(event)
+    if dir == directory and debounce_timer then
+      pending[event] = true
+      debounce_timer:start(100, 0, scheduled_update)
+    end
+  end
+
+  local function apply_upstream(changes, tracking)
+    resolving = nil
+    local moved = tracking ~= upstream_ref
+    upstream_ref = tracking
+    watch_ref(upstream, dir.common_dir, tracking, changed)
+    if not initialized then
+      initialized = true
+      update_counts(tracking)
+      start_fetching()
+    elseif changes.refs or moved then
+      update_counts(tracking)
+      vim.api.nvim_exec_autocmds("User", { pattern = "BingoGitRefsChanged", modeline = false })
+    end
+  end
+
+  local function refresh_refs()
+    local changes = pending
+    pending = {}
+    local head = vim.npcall(vim.fn.readfile, dir.git_dir .. "/HEAD", "", 1) or {}
+    local ref = (head[1] or ""):match("^ref: (refs/heads/.+)$")
+    local switched = ref ~= branch_ref
+    branch_ref = ref
+    watch_ref(branch, dir.common_dir, ref, changed)
+    if not ref or not (switched or changes.config or resolving) then
+      apply_upstream(changes, ref and upstream_ref)
+      return
+    end
+
+    local function on_upstream(result)
+      if resolving ~= changes then
+        return
+      end
+      -- An unborn branch has no row. Resolve it again after the first commit.
+      if result.stdout == "" then
+        branch_ref = nil
+      end
+      apply_upstream(changes, result.stdout:match("^(refs/[^\n]+)"))
+    end
+
+    -- Carry pending ref changes into the replacement lookup.
+    changes.refs = changes.refs or (resolving and resolving.refs)
+    resolving = changes
+    git({ "for-each-ref", "--count=1", "--format=%(upstream)", ref }, on_upstream)
+  end
+
+  scheduled_update = schedule_current(refresh_refs)
+  watch_git_files(dir, changed)
+  refresh_refs()
+end
+
+local function resolve_directory()
   local dir = { cwd = vim.fn.getcwd() }
   local function on_exit(job)
     if pending_dir ~= dir then
       return
     end
     pending_dir = nil
-    local git_dir, common_dir = job.stdout:match("^([^\n]+)\n([^\n]+)")
+    if job.code == 0 then
+      dir.git_dir, dir.common_dir = job.stdout:match("^([^\n]+)\n([^\n]+)")
+    end
+    if directory and directory.git_dir == dir.git_dir then
+      directory.cwd = dir.cwd
+      start_fetching()
+      return
+    end
     if directory then
-      if job.code == 0 and directory.git_dir == git_dir then
-        directory.cwd = dir.cwd
-        start_fetching()
-        return
-      end
       stop_watching()
       set_status(0, 0)
     end
-    if job.code == 0 then
-      dir.git_dir = git_dir
+    if dir.git_dir then
       directory = dir
-      on_change(dir, git_dir, common_dir)
+      watch_worktree(dir)
     end
   end
 
@@ -127,112 +231,7 @@ local function resolve_directory(on_change)
   vim.system(cmd, { cwd = dir.cwd, text = true }, vim.schedule_wrap(on_exit))
 end
 
-local function watch_git_dir()
-  resolve_directory(function (dir, git_dir, common_dir)
-    local branch, upstream = new_watcher(), new_watcher()
-    local branch_ref, upstream_ref
-    local resolving
-    local initialized = false
-    local pending = {}
-    local scheduled_update ---@type fun()
-    local function debounced_update(event)
-      if dir == directory and debounce_timer then
-        pending[event] = true
-        debounce_timer:start(100, 0, scheduled_update)
-      end
-    end
-
-    local function watch_ref(watcher, ref)
-      if not watcher then
-        return
-      end
-      watcher:stop()
-      if not ref then
-        return
-      end
-      -- Linux watches are not recursive. Packed refs may lack a directory.
-      local path = common_dir .. "/" .. ref
-      for parent in vim.fs.parents(path) do
-        local target = vim.fs.basename(path)
-        if watcher:start(parent, {}, function (_, name)
-          if name == target then
-            debounced_update("refs")
-          end
-        end) then
-          break
-        end
-        path = parent
-      end
-    end
-
-    local function watch_refs()
-      local changes = pending
-      pending = {}
-      local head = vim.npcall(vim.fn.readfile, git_dir .. "/HEAD", "", 1) or {}
-      local ref = (head[1] or ""):match("^ref: (refs/heads/.+)$")
-      local switched = ref ~= branch_ref
-      branch_ref = ref
-      watch_ref(branch, ref)
-
-      local function watch_upstream(tracking)
-        resolving = nil
-        local moved = tracking ~= upstream_ref
-        upstream_ref = tracking
-        watch_ref(upstream, tracking)
-        if not initialized then
-          initialized = true
-          update(tracking)
-          start_fetching()
-        elseif changes.refs or moved then
-          update(tracking)
-          vim.api.nvim_exec_autocmds("User", { pattern = "BingoGitRefsChanged", modeline = false })
-        end
-      end
-
-      if ref and (switched or changes.config or resolving) then
-        local function on_upstream(result)
-          if resolving ~= changes then
-            return
-          end
-          -- An unborn branch has no row. Resolve it again after the first commit.
-          if result.stdout == "" then
-            branch_ref = nil
-          end
-          watch_upstream(result.stdout:match("^(refs/[^\n]+)"))
-        end
-
-        -- Carry pending ref changes into the replacement lookup.
-        changes.refs = changes.refs or (resolving and resolving.refs)
-        resolving = changes
-        git({ "for-each-ref", "--count=1", "--format=%(upstream)", ref }, on_upstream)
-      else
-        watch_upstream(ref and upstream_ref)
-      end
-    end
-
-    scheduled_update = schedule_current(watch_refs)
-    local function watch_dir(path)
-      local watcher = new_watcher()
-      if watcher then
-        -- Git replaces HEAD and config atomically. Worktrees share config.
-        watcher:start(path, {}, function (_, name)
-          if (path == git_dir and name == "HEAD") or (path == common_dir and name == "packed-refs") then
-            debounced_update("refs")
-          elseif name == "config" or name == "config.worktree" then
-            debounced_update("config")
-          end
-        end)
-      end
-    end
-    watch_dir(git_dir)
-    if common_dir ~= git_dir then
-      watch_dir(common_dir)
-    end
-    watch_refs()
-  end)
-end
-
-watch_git_dir()
+resolve_directory()
 
 function M.pause()
   paused = true
@@ -248,31 +247,23 @@ end
 
 vim.api.nvim_create_autocmd("DirChanged", {
   group = vim.api.nvim_create_augroup("BingoGitStatus"),
-  callback = watch_git_dir,
+  callback = resolve_directory,
 })
 
 vim.api.nvim_create_autocmd("VimLeave", {
   callback = function ()
     stop_watching()
-    if timer and not timer:is_closing() then
-      timer:close()
-    end
-    if debounce_timer and not debounce_timer:is_closing() then
-      debounce_timer:close()
-    end
+    close(timer)
+    close(debounce_timer)
   end,
 })
 
 function M.get_text()
-  local ahead = status.ahead
-  local behind = status.behind
-  local ahead_str = ahead > 0 and ("↑" .. ahead) or ""
-  local behind_str = behind > 0 and ("↓" .. behind) or ""
-  return ahead_str .. behind_str
+  return (ahead > 0 and "↑" .. ahead or "") .. (behind > 0 and "↓" .. behind or "")
 end
 
 function M.get_level()
-  local max = math.max(status.ahead, status.behind)
+  local max = math.max(ahead, behind)
   return max > 15 and 3 or max > 10 and 2 or 1
 end
 
