@@ -1,3 +1,23 @@
+local function jump_reference(offset)
+  if offset == 1 then return require("illuminate").goto_next_reference() end
+  if offset == -1 then return require("illuminate").goto_prev_reference() end
+
+  -- Illuminate adds a jump per call. Resolve counted jumps in its sorted reference list.
+  local ref = require("illuminate.reference")
+  local cursor = vim.pos.cursor()
+  local refs = ref.buf_get_references(cursor.buf)
+  if #refs == 0 then return end
+  local index = ref.bisect_left(refs, { cursor.row, cursor.col }) + offset
+  if vim.o.wrapscan then index = (index - 1) % #refs + 1 end
+  if not refs[index] then
+    vim.notify("No more references", vim.log.levels.WARN)
+    return
+  end
+  local row, col = unpack(refs[index][1])
+  vim.cmd.normal({ "m`", bang = true })
+  vim.api.nvim_win_set_cursor(0, { row + 1, col })
+end
+
 ---@type LazySpec
 return {
   {
@@ -32,8 +52,8 @@ return {
     end,
     event = "VeryLazy",
     keys = {
-      { "]w", function () require("illuminate").goto_next_reference() end, desc = "Next Reference" },
-      { "[w", function () require("illuminate").goto_prev_reference() end, desc = "Prev Reference" },
+      { "]w", function () jump_reference(vim.v.count1) end, desc = "Next Reference" },
+      { "[w", function () jump_reference(-vim.v.count1) end, desc = "Prev Reference" },
     },
   },
   {
