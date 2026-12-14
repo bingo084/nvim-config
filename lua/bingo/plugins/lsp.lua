@@ -39,6 +39,9 @@ return {
           map("n", "gr", function ()
             vim.lsp.buf.references({ includeDeclaration = false }, {
               on_list = function (list)
+                vim.list.unique(list.items, function (item)
+                  return table.concat({ item.filename, item.lnum, item.col, item.end_lnum, item.end_col }, "\0")
+                end)
                 vim.fn.setqflist({}, " ", list)
                 if #list.items == 1 then
                   vim.cmd("cfirst")
