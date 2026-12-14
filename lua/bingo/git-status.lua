@@ -91,7 +91,7 @@ local function watch_git_dir()
     dir.is_repo = true
     refresh()
     local git_dir = vim.trim(job.stdout)
-    local paths_to_watch = { git_dir .. "/HEAD", git_dir .. "/refs/heads", git_dir .. "/refs/remotes" }
+    local paths_to_watch = { git_dir, git_dir .. "/refs/heads", git_dir .. "/refs/remotes" }
 
     local scheduled_update = schedule_current(function ()
       update()
@@ -107,7 +107,13 @@ local function watch_git_dir()
       local watcher = vim.uv.new_fs_event()
       if watcher then
         table.insert(watchers, watcher)
-        watcher:start(path, { recursive = true }, debounced_update)
+        -- Git replaces HEAD on checkout, so watch its parent directory.
+        local watch_head = path == git_dir
+        watcher:start(path, { recursive = not watch_head }, function (_, name)
+          if not watch_head or name == "HEAD" then
+            debounced_update()
+          end
+        end)
       end
     end
   end)
