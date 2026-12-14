@@ -99,7 +99,10 @@ local function watch_git_dir()
     local git_dir = vim.trim(job.stdout)
     local paths_to_watch = { git_dir .. "/HEAD", git_dir .. "/refs/heads", git_dir .. "/refs/remotes" }
 
-    local scheduled_update = schedule_current(update)
+    local scheduled_update = schedule_current(function ()
+      update()
+      vim.api.nvim_exec_autocmds("User", { pattern = "BingoGitRefsChanged", modeline = false })
+    end)
     local function debounced_update()
       if dir == directory and debounce_timer then
         debounce_timer:start(100, 0, scheduled_update)

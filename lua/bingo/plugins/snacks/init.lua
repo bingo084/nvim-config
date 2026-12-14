@@ -21,6 +21,18 @@ return {
           return ...
         end
         require("bingo.plugins.snacks.toggle").setup()
+
+        -- Allow for Gitsigns' 200 ms watcher delay and Snacks' 50 ms sign cache.
+        local redraw_signs = Snacks.util.debounce(function ()
+          vim.api.nvim__redraw({ statuscolumn = true })
+        end, { ms = 250 })
+        -- A staged commit can move HEAD without triggering GitSignsUpdate.
+        vim.api.nvim_create_autocmd("User", {
+          group = group,
+          pattern = { "GitSignsUpdate", "BingoGitRefsChanged" },
+          callback = redraw_signs,
+        })
+        vim.api.nvim_create_autocmd("TermLeave", { group = group, callback = redraw_signs })
       end,
     })
     local lazygit_bufs = {}
