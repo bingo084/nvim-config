@@ -49,8 +49,12 @@ map("n", "<leader>W", "<cmd>wall<CR>", "Write All")
 map("n", "<leader>q", "<cmd>qall<CR>", "Quit all")
 map("n", "<leader>Q", "<cmd>qall!<CR>", "Quit all force")
 -- Tab
-map("n", "]t", "<cmd>tabnext<CR>", "Next [T]ab")
-map("n", "[t", "<cmd>tabprev<CR>", "Prev [T]ab")
+local function cycle_tab(offset)
+  local current, total = vim.fn.tabpagenr(), vim.fn.tabpagenr("$")
+  vim.cmd.tabnext((current - 1 + offset) % total + 1)
+end
+map("n", "]t", function () cycle_tab(vim.v.count1) end, "Next [T]ab")
+map("n", "[t", function () cycle_tab(-vim.v.count1) end, "Prev [T]ab")
 -- Readline-style command-line keybindings
 map("c", "<C-a>", "<Home>", "Beginning of line")
 map("c", "<C-f>", "<Right>", "Forward char")
