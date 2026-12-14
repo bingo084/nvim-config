@@ -51,10 +51,16 @@ local filename = {
 local modified_buffer = {
   function ()
     local current = vim.api.nvim_get_current_buf()
-    local count = vim.iter(vim.api.nvim_list_bufs()):filter(function (buf)
-      local bo = vim.bo[buf]
-      return buf ~= current and bo.modified and (bo.buflisted or bo.modifiable)
-    end):count()
+    local get = vim.api.nvim_get_option_value
+    local opts = {}
+    local count = 0
+    -- getbufinfo({ bufmodified = 1 }) misses file format and encoding changes.
+    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+      opts.buf = buf
+      if buf ~= current and get("modified", opts) and (get("buflisted", opts) or get("modifiable", opts)) then
+        count = count + 1
+      end
+    end
     return count > 0 and count or ""
   end,
   icon = "󰙏",
