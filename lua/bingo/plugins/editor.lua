@@ -32,7 +32,7 @@ return {
     end,
     event = "VeryLazy",
     keys = {
-      { "]w", function () require("illuminate").goto_next_reference(false) end, desc = "Next Reference" },
+      { "]w", function () require("illuminate").goto_next_reference() end, desc = "Next Reference" },
       { "[w", function () require("illuminate").goto_prev_reference() end, desc = "Prev Reference" },
     },
   },
