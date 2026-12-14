@@ -8,8 +8,9 @@ map({ "n", "x", "o" }, "<Space>", "<Nop>", "Leader Key")
 -- Distinguish <C-m> from <CR>, <C-i> from <Tab>
 map("n", "<CR>", "<CR>", "Enter")
 map("n", "<C-i>", "<C-i>", "Tab")
--- Clear hlight search
-map("n", "<Esc>", "<cmd>nohlsearch<Bar>diffupdate<Bar>normal! <C-l><CR>", "Clear Highlight")
+-- Keep the native mapping when Harpoon owns <C-l> on reload.
+local clear = vim.fn.maparg("<C-l>", "n", false, true).rhs
+if clear then map("n", "<Esc>", clear, "Clear Highlight") end
 map("i", "<S-CR>", "<Esc>o", "New Line")
 -- Press jk fast to enter
 map("i", "jk", "<ESC>", "Esc")
