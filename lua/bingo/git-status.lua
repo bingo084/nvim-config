@@ -76,6 +76,14 @@ local function stop_watching()
   watchers = {}
 end
 
+local function new_watcher()
+  local watcher = vim.uv.new_fs_event()
+  if watcher then
+    table.insert(watchers, watcher)
+  end
+  return watcher
+end
+
 local function watch_git_dir()
   if directory then
     stop_watching()
@@ -83,30 +91,51 @@ local function watch_git_dir()
   end
   local dir = { cwd = vim.fn.getcwd(), is_repo = false }
   directory = dir
-  git({ "rev-parse", "--absolute-git-dir" }, function (job)
+  git({ "rev-parse", "--absolute-git-dir", "--path-format=absolute", "--git-common-dir" }, function (job)
     if job.code ~= 0 then
       return
     end
 
     dir.is_repo = true
     refresh()
-    local git_dir = vim.trim(job.stdout)
-    local paths_to_watch = { git_dir, git_dir .. "/refs/heads", git_dir .. "/refs/remotes" }
+    local git_dir, common_dir = job.stdout:match("^([^\n]+)\n([^\n]+)")
+    local heads = common_dir .. "/refs/heads"
 
-    local scheduled_update = schedule_current(function ()
-      update()
-      vim.api.nvim_exec_autocmds("User", { pattern = "BingoGitRefsChanged", modeline = false })
-    end)
+    local scheduled_update ---@type fun()
     local function debounced_update()
       if dir == directory and debounce_timer then
         debounce_timer:start(100, 0, scheduled_update)
       end
     end
 
-    for _, path in ipairs(paths_to_watch) do
-      local watcher = vim.uv.new_fs_event()
+    local branch = new_watcher()
+    local function watch_branch()
+      if not branch then
+        return
+      end
+      branch:stop()
+      local head = vim.npcall(vim.fn.readfile, git_dir .. "/HEAD", "", 1) or {}
+      local ref = (head[1] or ""):match("^ref: (refs/heads/.+/.+)$")
+      if not ref then
+        return
+      end
+      -- Linux watches are not recursive. Packed refs may lack a directory.
+      for parent in vim.fs.parents(common_dir .. "/" .. ref) do
+        if parent == heads or branch:start(parent, {}, debounced_update) then
+          break
+        end
+      end
+    end
+
+    scheduled_update = schedule_current(function ()
+      watch_branch()
+      update()
+      vim.api.nvim_exec_autocmds("User", { pattern = "BingoGitRefsChanged", modeline = false })
+    end)
+
+    for _, path in ipairs({ git_dir, heads, common_dir .. "/refs/remotes" }) do
+      local watcher = new_watcher()
       if watcher then
-        table.insert(watchers, watcher)
         -- Git replaces HEAD on checkout, so watch its parent directory.
         local watch_head = path == git_dir
         watcher:start(path, { recursive = not watch_head }, function (_, name)
@@ -116,6 +145,7 @@ local function watch_git_dir()
         end)
       end
     end
+    watch_branch()
   end)
 end
 
