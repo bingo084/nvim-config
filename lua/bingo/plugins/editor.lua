@@ -46,7 +46,7 @@ return {
     config = function ()
       local illuminate = require("illuminate")
       illuminate.configure({
-        modes_denylist = { "v" },
+        modes_denylist = { "v", "V", vim.keycode("<C-v>") },
         large_file_cutoff = 5000,
       })
 
