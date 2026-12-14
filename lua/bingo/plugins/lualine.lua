@@ -78,19 +78,51 @@ local copilot = {
   },
   show_colors = true,
 }
+
+local group = vim.api.nvim_create_augroup("LualineRefresh")
+
+-- Conform may read project files while resolving the available formatters.
+local formatter_buf, formatter_names
+local function invalidate_formatters()
+  formatter_buf = nil
+end
+
+vim.api.nvim_create_autocmd(
+  { "BufFilePost", "BufWritePost", "DirChanged", "FileChangedShellPost", "FileType", "FocusGained", "TermLeave" },
+  { group = group, callback = invalidate_formatters }
+)
+vim.api.nvim_create_autocmd("User", {
+  group = group,
+  pattern = "VeryLazy",
+  callback = function ()
+    local registry = vim.npcall(require, "mason-registry")
+    if registry then
+      registry:on("package:install:success", invalidate_formatters)
+      registry:on("package:uninstall:success", invalidate_formatters)
+    end
+  end,
+})
+
+local function get_formatter_names(buf)
+  if formatter_buf ~= buf then
+    local formatters = require("conform").list_formatters(buf)
+    formatter_names = vim.tbl_map(function (formatter) return formatter.name end, formatters)
+    formatter_buf = buf
+  end
+  return formatter_names
+end
+
 local language_server = {
   function ()
-    local clients = vim.lsp.get_clients({ bufnr = 0 })
+    local buf = vim.api.nvim_get_current_buf()
+    local clients = vim.lsp.get_clients({ bufnr = buf })
     local client_names = {}
     for _, client in ipairs(clients) do
       if client.name ~= "copilot" then
         table.insert(client_names, client.name)
       end
     end
-    local formatters = require("conform").list_formatters()
-    for _, formatter in ipairs(formatters) do
-      table.insert(client_names, formatter.name)
-    end
+    vim.list_extend(client_names, get_formatter_names(buf))
     if #client_names == 0 then
       return ""
     end
@@ -102,7 +134,6 @@ local function ignore_focus()
   return vim.fn.win_gettype() == "popup" and vim.bo.buftype ~= "acwrite"
 end
 
-local group = vim.api.nvim_create_augroup("LualineRefresh")
 vim.api.nvim_create_autocmd("WinEnter", {
   group = group,
   callback = vim.schedule_wrap(function ()
