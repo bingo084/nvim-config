@@ -34,7 +34,12 @@ local function set_status(ahead, behind)
   end
 end
 
-local function update()
+local function update(tracking)
+  if not tracking then
+    set_status(0, 0)
+    return
+  end
+
   git({ "rev-list", "--left-right", "--count", "HEAD...@{upstream}", "--" }, function (job)
     if job.code ~= 0 then
       set_status(0, 0)
@@ -141,10 +146,10 @@ local function watch_git_dir()
         watch_ref(upstream, tracking)
         if not initialized then
           initialized = true
-          update()
+          update(tracking)
           start_fetching()
         elseif changes.refs or moved then
-          update()
+          update(tracking)
           vim.api.nvim_exec_autocmds("User", { pattern = "BingoGitRefsChanged", modeline = false })
         end
       end
@@ -153,6 +158,10 @@ local function watch_git_dir()
       if ref and (switched or changes.config) then
         git({ "for-each-ref", "--count=1", "--format=%(upstream)", ref }, function (result)
           if branch_ref == ref then
+            -- An unborn branch has no row. Resolve it again after the first commit.
+            if result.stdout == "" then
+              branch_ref = nil
+            end
             watch_upstream(result.stdout:match("^(refs/[^\n]+)"))
           end
         end)
