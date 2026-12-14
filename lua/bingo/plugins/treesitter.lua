@@ -68,10 +68,19 @@ return {
       map(move_mode, "[[", move.goto_previous_start, "@class.outer")
       map(move_mode, "][", move.goto_next_end, "@class.outer")
       map(move_mode, "[]", move.goto_previous_end, "@class.outer")
-      map(move_mode, "]s", move.goto_next_start, "@local.scope", "locals")
-      map(move_mode, "[s", move.goto_previous_start, "@local.scope", "locals")
-      map(move_mode, "]S", move.goto_next_end, "@local.scope", "locals")
-      map(move_mode, "[S", move.goto_previous_end, "@local.scope", "locals")
+
+      local function map_scope(key, action)
+        local scope = "<Plug>(treesitter-scope)" .. key
+        map(move_mode, scope, action, "@local.scope", "locals")
+        vim.keymap.set(move_mode, key, function () return vim.wo.spell and key or scope end, {
+          expr = true,
+          desc = "Scope or spelling error",
+        })
+      end
+      map_scope("]s", move.goto_next_start)
+      map_scope("[s", move.goto_previous_start)
+      map_scope("]S", move.goto_next_end)
+      map_scope("[S", move.goto_previous_end)
     end,
   },
 }
