@@ -44,11 +44,21 @@ return {
   {
     "RRethy/vim-illuminate",
     config = function ()
-      require("illuminate").configure({
+      local illuminate = require("illuminate")
+      illuminate.configure({
         modes_denylist = { "v" },
         large_file_cutoff = 5000,
-        disable_keymaps = true,
       })
+
+      -- lazy.nvim sources Illuminate's default mappings before configure() runs.
+      local function unmap(mode, key, action)
+        local map = vim.fn.maparg(key, mode, false, true)
+        if map.buffer == 0 and map.callback == action then vim.keymap.del(mode, key) end
+      end
+      unmap("n", "<A-n>", illuminate.goto_next_reference)
+      unmap("n", "<A-p>", illuminate.goto_prev_reference)
+      unmap("x", "<A-i>", illuminate.textobj_select)
+      unmap("o", "<A-i>", illuminate.textobj_select)
     end,
     event = "VeryLazy",
     keys = {
