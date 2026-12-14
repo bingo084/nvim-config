@@ -5,7 +5,16 @@ local diagnostics = {
   symbols = { error = " ", warn = " ", info = " ", hint = "󱠂 " },
   padding = { left = 1, right = 0 },
 }
-local diff = { "diff", symbols = { added = " ", modified = " ", removed = " " } }
+local diff = {
+  "diff",
+  symbols = { added = " ", modified = " ", removed = " " },
+  source = function ()
+    local status = vim.b.gitsigns_status_dict
+    if status then
+      return { added = status.added, modified = status.changed, removed = status.removed }
+    end
+  end,
+}
 local lazy = { require("lazy.status").updates, cond = require("lazy.status").has_updates, color = { fg = color.peach } }
 local mason = {
   function () return require("bingo.mason-update").get_text() end,
