@@ -3,8 +3,9 @@ local M = {}
 ---@type { ahead: number, behind: number }
 local status = { ahead = 0, behind = 0 }
 
----@type { cwd: string, is_repo: boolean }?
+---@type { cwd: string, git_dir?: string }?
 local directory
+local fetches = {}
 local watchers = {}
 local timer = vim.uv.new_timer()
 local debounce_timer = vim.uv.new_timer()
@@ -22,8 +23,7 @@ end
 
 local function git(args, callback)
   if directory then
-    local on_exit = callback and schedule_current(callback)
-    vim.system({ "git", unpack(args) }, { cwd = directory.cwd, text = true }, on_exit)
+    vim.system({ "git", unpack(args) }, { cwd = directory.cwd, text = true }, schedule_current(callback))
   end
 end
 
@@ -58,10 +58,17 @@ local function update(tracking)
 end
 
 local function start_fetching()
-  if not paused and timer and not timer:is_closing() then
-    -- Ref watchers also run while fetching is paused and handle our own fetches.
-    timer:start(0, 60000, function () git({ "fetch" }) end)
+  if paused or not timer or timer:is_closing() or not directory or not directory.git_dir then
+    return
   end
+  local git_dir = directory.git_dir
+  local opts = { cwd = directory.cwd, stdout = false, stderr = false }
+  timer:start(0, 60000, function ()
+    if not fetches[git_dir] then
+      -- Release the slot even if we change directories before the fetch finishes.
+      fetches[git_dir] = vim.system({ "git", "fetch" }, opts, function () fetches[git_dir] = nil end)
+    end
+  end)
 end
 
 local function stop_watching()
@@ -93,15 +100,15 @@ local function watch_git_dir()
     stop_watching()
     set_status(0, 0)
   end
-  local dir = { cwd = vim.fn.getcwd(), is_repo = false }
+  local dir = { cwd = vim.fn.getcwd() }
   directory = dir
   git({ "rev-parse", "--absolute-git-dir", "--path-format=absolute", "--git-common-dir" }, function (job)
     if job.code ~= 0 then
       return
     end
 
-    dir.is_repo = true
     local git_dir, common_dir = job.stdout:match("^([^\n]+)\n([^\n]+)")
+    dir.git_dir = git_dir
     local branch, upstream = new_watcher(), new_watcher()
     local branch_ref, upstream_ref
     local resolving
@@ -216,9 +223,7 @@ end
 
 function M.resume()
   paused = false
-  if directory and directory.is_repo then
-    start_fetching()
-  end
+  start_fetching()
 end
 
 vim.api.nvim_create_autocmd("DirChanged", {
