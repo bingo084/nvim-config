@@ -54,7 +54,7 @@ return {
           map("n", "<leader>lk", vim.lsp.buf.incoming_calls, "Incoming Calls")
           map("n", "<leader>lj", vim.lsp.buf.outgoing_calls, "Outgoing Calls")
           map(
-            { "n", "v", "i" }, "<A-Enter>", function () require("tiny-code-action").code_action({}) end, "Code Action"
+            { "n", "x", "i" }, "<A-Enter>", function () require("tiny-code-action").code_action({}) end, "Code Action"
           )
           map("n", "K", function ()
             local winid = require("ufo").peekFoldedLinesUnderCursor()
