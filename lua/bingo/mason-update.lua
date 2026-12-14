@@ -34,7 +34,7 @@ if timer then
   timer:start(0, 3600000, vim.schedule_wrap(check))
 end
 
-local on_package_change = Snacks.util.debounce(check, { ms = 100 })
+local on_package_change = Snacks.util.debounce(update_count, { ms = 100 })
 registry:on("update:success", vim.schedule_wrap(update_count))
 registry:on("package:install:success", on_package_change)
 registry:on("package:uninstall:success", on_package_change)
