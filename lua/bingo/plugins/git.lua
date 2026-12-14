@@ -88,7 +88,8 @@ return {
         map("n", "<leader>gR", gitsigns.reset_buffer, "Reset Buffer")
         map("n", "<leader>gS", gitsigns.stage_buffer, "Toggle Stage Buffer")
         -- Text object
-        map({ "o", "x" }, "ih", ":<C-u>Gitsigns select_hunk<CR>", "inner hunk")
+        map("o", "ih", gitsigns.select_hunk, "Inner Hunk")
+        map("x", "ih", "<Esc><cmd>Gitsigns select_hunk<CR>", "Inner Hunk")
       end,
     },
     keys = {
