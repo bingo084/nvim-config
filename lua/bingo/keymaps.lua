@@ -21,28 +21,24 @@ map("x", ">", ">gv", "Increase indent")
 map("x", "<", "<gv", "Decrease indent")
 -- Move text up and down
 local function map_move(key, down)
-  local opts = { expr = true, desc = down and "Move Line Down" or "Move Line Up" }
+  local desc = down and "Move Line Down" or "Move Line Up"
   local function at_edge()
     local edge = down and vim.fn.line("$") or 1
     return vim.fn.line(".") == edge or vim.fn.line("v") == edge
   end
-  local function bind(mode, action)
-    vim.keymap.set(mode, key, function ()
-      return at_edge() and "<Ignore>" or action
-    end, opts)
-  end
-  local target = down and ".+1" or ".-2"
-  bind("n", "<cmd>m " .. target .. "<CR>==")
-  bind("v", down and "<Esc><cmd>'<,'>m '>+1<CR>gv=gv" or "<Esc><cmd>'<,'>m '<-2<CR>gv=gv")
-  map("i", key, function ()
+  map({ "n", "i" }, key, function ()
     if at_edge() then return end
     -- Reindenting changes the prefix, so keep the byte distance from the end.
     local tail = #vim.api.nvim_get_current_line() - vim.pos.cursor().col
-    vim.cmd.move(target)
+    vim.cmd.move(down and ".+1" or ".-2")
     vim.cmd.normal({ "==", bang = true })
     local col = math.max(0, #vim.api.nvim_get_current_line() - tail)
     vim.api.nvim_win_set_cursor(0, { vim.fn.line("."), col })
-  end, opts.desc)
+  end, desc)
+  vim.keymap.set("v", key, function ()
+    if at_edge() then return "<Ignore>" end
+    return down and "<Esc><cmd>'<,'>m '>+1<CR>gv=gv" or "<Esc><cmd>'<,'>m '<-2<CR>gv=gv"
+  end, { expr = true, desc = desc })
 end
 map_move("<C-A-j>", true)
 map_move("<C-A-k>", false)
