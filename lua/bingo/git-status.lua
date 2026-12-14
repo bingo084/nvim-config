@@ -34,19 +34,13 @@ local function set_status(ahead, behind)
 end
 
 local function update()
-  git({ "status", "--porcelain=2", "--branch" }, function (job)
+  git({ "rev-list", "--left-right", "--count", "HEAD...@{upstream}", "--" }, function (job)
     if job.code ~= 0 then
       set_status(0, 0)
       return
     end
 
-    local ahead, behind
-    for line in vim.gsplit(job.stdout, "\n") do
-      ahead, behind = line:match("^# branch%.ab %+(%d+) %-(%d+)$")
-      if ahead or not vim.startswith(line, "# ") then
-        break
-      end
-    end
+    local ahead, behind = job.stdout:match("^(%d+)%s+(%d+)")
     set_status(tonumber(ahead) or 0, tonumber(behind) or 0)
   end)
 end
