@@ -1,3 +1,14 @@
+---@type vim.lsp.ListOpts
+local list_opts = {
+  on_list = function (list)
+    vim.list.unique(list.items, function (item)
+      return table.concat({ item.filename, item.lnum, item.col, item.end_lnum, item.end_col }, "\0")
+    end)
+    vim.fn.setqflist({}, " ", list)
+    vim.cmd(#list.items == 1 and "cfirst" or "botright copen")
+  end,
+}
+
 ---@type LazySpec
 return {
   {
@@ -35,21 +46,9 @@ return {
           end
           map("n", "gd", vim.lsp.buf.definition, "Goto [D]efinition")
           map("n", "gD", vim.lsp.buf.declaration, "Goto [D]eclaration")
-          map("n", "gI", vim.lsp.buf.implementation, "Goto [I]mplementation")
+          map("n", "gI", function () vim.lsp.buf.implementation(list_opts) end, "Goto [I]mplementation")
           map("n", "gr", function ()
-            vim.lsp.buf.references({ includeDeclaration = false }, {
-              on_list = function (list)
-                vim.list.unique(list.items, function (item)
-                  return table.concat({ item.filename, item.lnum, item.col, item.end_lnum, item.end_col }, "\0")
-                end)
-                vim.fn.setqflist({}, " ", list)
-                if #list.items == 1 then
-                  vim.cmd("cfirst")
-                else
-                  vim.cmd("botright copen")
-                end
-              end,
-            })
+            vim.lsp.buf.references({ includeDeclaration = false }, list_opts)
           end, "Goto [R]eferences"
           )
           map("n", "gy", vim.lsp.buf.type_definition, "Goto Type Definition")
