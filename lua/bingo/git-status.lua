@@ -22,7 +22,8 @@ end
 
 local function git(args, callback)
   if directory then
-    vim.system({ "git", unpack(args) }, { cwd = directory.cwd, text = true }, schedule_current(callback))
+    local on_exit = callback and schedule_current(callback)
+    vim.system({ "git", unpack(args) }, { cwd = directory.cwd, text = true }, on_exit)
   end
 end
 
@@ -45,18 +46,10 @@ local function update()
   end)
 end
 
-local function fetch_and_update()
-  git({ "fetch" }, function (job)
-    if job.code == 0 then
-      update()
-    end
-  end)
-end
-
-local function refresh()
-  update()
+local function start_fetching()
   if not paused and timer and not timer:is_closing() then
-    timer:start(0, 60000, fetch_and_update)
+    -- Ref watchers also run while fetching is paused and handle our own fetches.
+    timer:start(0, 60000, function () git({ "fetch" }) end)
   end
 end
 
@@ -148,7 +141,8 @@ local function watch_git_dir()
         watch_ref(upstream, tracking)
         if not initialized then
           initialized = true
-          refresh()
+          update()
+          start_fetching()
         elseif changes.refs or moved then
           update()
           vim.api.nvim_exec_autocmds("User", { pattern = "BingoGitRefsChanged", modeline = false })
@@ -201,7 +195,7 @@ end
 function M.resume()
   paused = false
   if directory and directory.is_repo then
-    refresh()
+    start_fetching()
   end
 end
 
