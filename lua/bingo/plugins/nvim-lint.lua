@@ -6,6 +6,15 @@ return {
       local lint = require("lint")
       lint.linters_by_ft = { markdown = { "markdownlint" } }
 
+      local function is_empty()
+        return vim.api.nvim_buf_line_count(0) == 1 and vim.api.nvim_get_current_line() == ""
+      end
+
+      -- A running check may finish after the buffer was cleared.
+      lint.linters.markdownlint = require("lint.util").wrap(lint.linters.markdownlint, function (diagnostic)
+        if not is_empty() then return diagnostic end
+      end)
+
       ---@param buf integer
       local function can_lint(buf)
         local bo = vim.bo[buf]
@@ -40,8 +49,9 @@ return {
           if not can_lint(args.buf) then
             return
           end
-          -- markdownlint reports MD012 for an empty new buffer.
-          if args.event == "BufNewFile" and vim.fn.wordcount().bytes == 0 then
+          -- markdownlint reports MD012 for an empty buffer.
+          if is_empty() then
+            vim.diagnostic.reset(lint.get_namespace("markdownlint"), args.buf)
             return
           end
           if args.event == "TextChanged" then
