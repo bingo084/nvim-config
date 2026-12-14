@@ -100,6 +100,5 @@ return {
       },
     },
   },
-  opts_extend = { "sources.default" },
   event = { "InsertEnter", "CmdlineEnter" },
 }
