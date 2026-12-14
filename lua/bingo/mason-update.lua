@@ -22,9 +22,9 @@ end
 
 local function check()
   registry.refresh(function (success, updated)
-    -- A cache hit skips the update:success event.
-    if success and #updated == 0 then
-      update_count()
+    -- Cache hits and failed refreshes both skip update:success.
+    if not success or #updated == 0 then
+      vim.schedule(update_count)
     end
   end)
 end
