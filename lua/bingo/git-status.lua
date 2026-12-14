@@ -34,13 +34,19 @@ local function set_status(ahead, behind)
   end
 end
 
+local count_id = 0
 local function update(tracking)
+  count_id = count_id + 1
+  local id = count_id
   if not tracking then
     set_status(0, 0)
     return
   end
 
   git({ "rev-list", "--left-right", "--count", "HEAD...@{upstream}", "--" }, function (job)
+    if id ~= count_id then
+      return
+    end
     if job.code ~= 0 then
       set_status(0, 0)
       return
@@ -98,6 +104,7 @@ local function watch_git_dir()
     local git_dir, common_dir = job.stdout:match("^([^\n]+)\n([^\n]+)")
     local branch, upstream = new_watcher(), new_watcher()
     local branch_ref, upstream_ref
+    local resolving
     local initialized = false
     local pending = {}
     local scheduled_update ---@type fun()
@@ -141,6 +148,7 @@ local function watch_git_dir()
       watch_ref(branch, ref)
 
       local function watch_upstream(tracking)
+        resolving = nil
         local moved = tracking ~= upstream_ref
         upstream_ref = tracking
         watch_ref(upstream, tracking)
@@ -154,17 +162,22 @@ local function watch_git_dir()
         end
       end
 
-      -- Only ask Git for the tracking ref on branch or configuration changes.
-      if ref and (switched or changes.config) then
-        git({ "for-each-ref", "--count=1", "--format=%(upstream)", ref }, function (result)
-          if branch_ref == ref then
-            -- An unborn branch has no row. Resolve it again after the first commit.
-            if result.stdout == "" then
-              branch_ref = nil
-            end
-            watch_upstream(result.stdout:match("^(refs/[^\n]+)"))
+      if ref and (switched or changes.config or resolving) then
+        local function on_upstream(result)
+          if resolving ~= changes then
+            return
           end
-        end)
+          -- An unborn branch has no row. Resolve it again after the first commit.
+          if result.stdout == "" then
+            branch_ref = nil
+          end
+          watch_upstream(result.stdout:match("^(refs/[^\n]+)"))
+        end
+
+        -- Carry pending ref changes into the replacement lookup.
+        changes.refs = changes.refs or (resolving and resolving.refs)
+        resolving = changes
+        git({ "for-each-ref", "--count=1", "--format=%(upstream)", ref }, on_upstream)
       else
         watch_upstream(ref and upstream_ref)
       end
