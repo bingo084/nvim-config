@@ -67,13 +67,14 @@ return {
           )
           map("n", "<C-s>", vim.lsp.buf.signature_help, "Signature Help")
           local function scroll_map(key, row, desc)
-            local cmp_scroll = row > 0 and require("blink-cmp").scroll_documentation_down
-              or require("blink-cmp").scroll_documentation_up
             vim.keymap.set({ "n", "i", "s" }, key, function ()
               if require("noice.lsp").scroll(row) then
                 return
               end
-              if not cmp_scroll(math.abs(row)) then
+              local cmp = package.loaded["blink.cmp"]
+              if not cmp then return key end
+              local scroll = row > 0 and cmp.scroll_documentation_down or cmp.scroll_documentation_up
+              if not scroll(math.abs(row)) then
                 return key
               end
             end, { silent = true, expr = true, buf = ev.buf, desc = desc }
