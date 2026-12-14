@@ -188,19 +188,22 @@ local function run(cmd_opts, action, tags)
   end
 
   local scope = resolve_scope(cmd_opts)
+  local tick = vim.api.nvim_buf_get_changedtick(buf)
+  local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
   vim.async.run(function ()
+    -- Apply each tag to the same snapshot, then write one undoable edit.
+    local first, last = #lines + 1, 0
     for _, tag in ipairs(tags) do
       local cmd = build_cmd(file, action, tag, scope, cmd_opts.bang)
       if not cmd then
         return
       end
 
-      local tick = vim.api.nvim_buf_get_changedtick(buf)
       -- -modified expects the file name, byte count and contents, separated by newlines.
-      local content = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
+      local content = table.concat(lines, "\n")
       local stdin = ("%s\n%d\n%s"):format(file, #content, content)
       local result = execute(cmd, stdin)
-      if not result or not vim.api.nvim_buf_is_loaded(buf) then
+      if not result or not result.lines or not result.start or not vim.api.nvim_buf_is_loaded(buf) then
         return
       end
       if vim.api.nvim_buf_get_name(buf) ~= file or vim.api.nvim_buf_get_changedtick(buf) ~= tick then
@@ -208,13 +211,17 @@ local function run(cmd_opts, action, tags)
         return
       end
 
-      if result.lines and result.start then
-        for i, line in ipairs(result.lines) do
-          result.lines[i] = line:gsub("%s+$", "")
+      for i, line in ipairs(result.lines) do
+        local lnum = result.start + i - 1
+        local text = line:gsub("%s+$", "")
+        if lines[lnum] ~= text then
+          lines[lnum] = text
+          first, last = math.min(first, lnum), math.max(last, lnum)
         end
-        local start = result.start - 1
-        vim.api.nvim_buf_set_lines(buf, start, start + #result.lines, false, result.lines)
       end
+    end
+    if first <= last then
+      vim.api.nvim_buf_set_lines(buf, first - 1, last, false, vim.list_slice(lines, first, last))
     end
   end):raise_on_error()
 end
