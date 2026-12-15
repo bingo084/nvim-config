@@ -11,6 +11,19 @@ local function nav_hunk(lhs, direction)
   end
 end
 
+-- Gitsigns may still report a previous change just after its lines were deleted.
+---@param hunk Gitsigns.Hunk.Hunk_Public
+local function hunk_matches_buffer(hunk)
+  local first = hunk.added.start
+  local lines = vim.fn.getline(first, first + hunk.added.count - 1)
+  if #lines ~= hunk.added.count then return false end
+  if first == 1 and vim.bo.bomb then lines[1] = vim.fn.nr2char(0xFEFF) .. lines[1] end
+  for i, text in ipairs(lines) do
+    if hunk.lines[hunk.removed.count + i] ~= "+" .. text then return false end
+  end
+  return true
+end
+
 ---@type LazySpec
 return {
   {
@@ -87,9 +100,20 @@ return {
         map("x", "<leader>gs", function () gitsigns.stage_hunk(range()) end, "Toggle Stage Hunk")
         map("n", "<leader>gR", gitsigns.reset_buffer, "Reset Buffer")
         map("n", "<leader>gS", gitsigns.stage_buffer, "Toggle Stage Buffer")
-        -- Text object
-        map("o", "ih", gitsigns.select_hunk, "Inner Hunk")
-        map("x", "ih", "<Esc><cmd>Gitsigns select_hunk<CR>", "Inner Hunk")
+
+        map({ "o", "x" }, "ih", function ()
+          if vim.fn.mode() ~= "n" then vim.cmd.normal({ vim.keycode("<Esc>"), bang = true }) end
+          local line = vim.fn.line(".")
+          for _, hunk in ipairs(gitsigns.get_hunks(bufnr) or {}) do
+            -- Pure deletions have a sign but no buffer lines to select.
+            local first = hunk.added.start
+            if first <= line and line < first + hunk.added.count and hunk_matches_buffer(hunk) then
+              return gitsigns.select_hunk()
+            end
+          end
+          -- An error aborts even a forced linewise operator such as dVih.
+          vim.api.nvim_echo({ { "No hunk to select" } }, false, { err = true })
+        end, "Inner Hunk")
       end,
     },
     keys = {
