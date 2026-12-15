@@ -50,7 +50,7 @@ return {
       "Gdiffsplit",
       "Gvdiffsplit",
       "Ghdiffsplit",
-      "Gmove",
+      "GMove",
       "GRename",
       "GDelete",
       "GRemove",
