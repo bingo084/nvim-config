@@ -99,7 +99,19 @@ return {
         map("x", "<leader>gr", function () gitsigns.reset_hunk(range()) end, "Reset Hunk")
         map("x", "<leader>gs", function () gitsigns.stage_hunk(range()) end, "Toggle Stage Hunk")
         map("n", "<leader>gR", gitsigns.reset_buffer, "Reset Buffer")
-        map("n", "<leader>gS", gitsigns.stage_buffer, "Toggle Stage Buffer")
+        map("n", "<leader>gS", function ()
+          -- Refresh this buffer before deciding which way to toggle after a recent edit.
+          require("gitsigns.async").run(function ()
+            require("gitsigns.manager").update(bufnr)
+            local cache = require("gitsigns.cache").cache[bufnr]
+            if vim.api.nvim_get_current_buf() ~= bufnr or not cache or not cache.hunks then return end
+            if #cache.hunks > 0 then
+              gitsigns.stage_buffer()
+            elseif cache.hunks_staged and #cache.hunks_staged > 0 then
+              gitsigns.reset_buffer_index()
+            end
+          end):raise_on_error()
+        end, "Toggle Stage Buffer")
 
         map({ "o", "x" }, "ih", function ()
           if vim.fn.mode() ~= "n" then vim.cmd.normal({ vim.keycode("<Esc>"), bang = true }) end
