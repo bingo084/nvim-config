@@ -45,6 +45,7 @@ return {
       "Gpedit",
       "Gdrop",
       "Gread",
+      "Gw",
       "Gwrite",
       "Gwq",
       "Gdiffsplit",
