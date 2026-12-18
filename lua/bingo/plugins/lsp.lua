@@ -89,6 +89,21 @@ return {
     keys = { { "<leader>li", "<cmd>checkhealth vim.lsp<CR>", desc = "Info" } },
   },
   {
+    "jmbuhr/otter.nvim",
+    lazy = true,
+    opts = {},
+    init = function ()
+      vim.api.nvim_create_autocmd("FileType", {
+        pattern = { "nix", "markdown" },
+        callback = function (ev)
+          if vim.bo[ev.buf].buflisted and vim.bo[ev.buf].buftype == "" then
+            require("otter").activate(nil, true, ev.match == "nix")
+          end
+        end,
+      })
+    end,
+  },
+  {
     "mason-org/mason.nvim",
     opts = {},
     keys = { { "<leader>lI", "<cmd>Mason<cr>", desc = "Installer" } },

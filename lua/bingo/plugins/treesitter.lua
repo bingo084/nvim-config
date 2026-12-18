@@ -18,21 +18,6 @@ return {
   },
   { "nvim-treesitter/nvim-treesitter-context", opts = { multiwindow = true } },
   {
-    "jmbuhr/otter.nvim",
-    lazy = true,
-    opts = {},
-    init = function ()
-      vim.api.nvim_create_autocmd("FileType", {
-        pattern = { "nix", "markdown" },
-        callback = function (ev)
-          if vim.bo[ev.buf].buflisted and vim.bo[ev.buf].buftype == "" then
-            require("otter").activate(nil, true, ev.match == "nix")
-          end
-        end,
-      })
-    end,
-  },
-  {
     "nvim-treesitter/nvim-treesitter-textobjects",
     branch = "main",
     init = function () vim.g.no_plugin_maps = true end,
