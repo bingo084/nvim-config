@@ -2,6 +2,19 @@ local function picker_key(action)
   return { action, mode = { "i", "n" } }
 end
 
+-- Snacks uses :sbuffer for splits and tabs, which would reuse an open window.
+local function open_new(action)
+  return function (picker)
+    picker:norm(function ()
+      local switchbuf = vim.o.switchbuf
+      vim.opt.switchbuf:remove("useopen")
+      local ok, err = pcall(picker.action, picker, action)
+      vim.o.switchbuf = switchbuf
+      if not ok then error(err) end
+    end)
+  end
+end
+
 local picker_common_keys = {
   ["<Space>"] = "select_and_next",
   ["<C-j>"] = picker_key("history_forward"),
@@ -19,6 +32,11 @@ return {
   ---@type snacks.picker.Config
   opts = {
     prompt = " 󰍉 ",
+    actions = {
+      edit_split = open_new("split"),
+      edit_vsplit = open_new("vsplit"),
+      tab = open_new("edit_tab"),
+    },
     win = {
       input = {
         keys = vim.tbl_extend("force", {
