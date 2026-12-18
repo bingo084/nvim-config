@@ -57,7 +57,7 @@ local modified_buffer = {
     -- getbufinfo({ bufmodified = 1 }) misses file format and encoding changes.
     for _, buf in ipairs(vim.api.nvim_list_bufs()) do
       opts.buf = buf
-      if buf ~= current and get("modified", opts) and (get("buflisted", opts) or get("modifiable", opts)) then
+      if buf ~= current and get("modified", opts) and get("buflisted", opts) then
         count = count + 1
       end
     end
