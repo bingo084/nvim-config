@@ -1,3 +1,24 @@
+local is_nixos = require("bingo.utils").is_nixos
+
+local servers = {
+  "bashls",
+  "cssls",
+  "emmylua_ls",
+  "fish_lsp",
+  "gopls",
+  "html",
+  "hyprls",
+  "jsonls",
+  "postgres_lsp",
+  "qmlls",
+  "rust_analyzer",
+  "tailwindcss",
+  "tombi",
+  "ts_ls",
+  "vue_ls",
+  "yamlls",
+}
+
 ---@type vim.lsp.ListOpts
 local list_opts = {
   on_list = function (list)
@@ -84,6 +105,10 @@ return {
           scroll_map("<A-u>", -4, "Documentation Scroll Up")
         end,
       })
+      if is_nixos then
+        vim.lsp.enable(servers)
+        vim.lsp.enable("nixd")
+      end
     end,
     event = { "BufReadPre", "BufNewFile" },
     keys = { { "<leader>li", "<cmd>checkhealth vim.lsp<CR>", desc = "Info" } },
@@ -105,29 +130,15 @@ return {
   },
   {
     "mason-org/mason.nvim",
+    enabled = not is_nixos,
     opts = {},
     keys = { { "<leader>lI", "<cmd>Mason<cr>", desc = "Installer" } },
   },
   {
     "mason-org/mason-lspconfig.nvim",
+    enabled = not is_nixos,
     opts = {
-      ensure_installed = {
-        "bashls",
-        "cssls",
-        "emmylua_ls",
-        "fish_lsp",
-        "gopls",
-        "html",
-        "hyprls",
-        "jsonls",
-        "postgres_lsp",
-        "rust_analyzer",
-        "tailwindcss",
-        "tombi",
-        "ts_ls",
-        "vue_ls",
-        "yamlls",
-      },
+      ensure_installed = servers,
     },
     event = { "BufReadPre", "BufNewFile" },
   },

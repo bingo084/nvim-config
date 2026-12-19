@@ -1,5 +1,7 @@
 local M = {}
 
+M.is_nixos = vim.fn.filereadable("/etc/NIXOS") == 1
+
 -- https://github.com/chrisgrieser/nvim-origami/blob/main/lua/origami/features/fold-keymaps.lua
 local function normal(cmdStr)
   vim.cmd.normal({ cmdStr, bang = true })

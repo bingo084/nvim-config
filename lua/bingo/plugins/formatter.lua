@@ -42,6 +42,7 @@ return {
   },
   {
     "zapling/mason-conform.nvim",
+    enabled = not require("bingo.utils").is_nixos,
     config = true,
     event = "VeryLazy",
   },

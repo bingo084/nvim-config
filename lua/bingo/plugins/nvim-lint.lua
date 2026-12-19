@@ -72,6 +72,7 @@ return {
   },
   {
     "rshkarin/mason-nvim-lint",
+    enabled = not require("bingo.utils").is_nixos,
     config = true,
     event = "VeryLazy",
   },
