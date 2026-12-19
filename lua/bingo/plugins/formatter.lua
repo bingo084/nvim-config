@@ -10,7 +10,7 @@ return {
         yaml = { "yamlfmt" },
         sh = { "shfmt" },
         markdown = { "markdownlint" },
-        nix = { "nixfmt" },
+        nix = { "alejandra" },
         javascript = { "prettierd" },
         javascriptreact = { "prettierd" },
         typescript = { "prettierd" },
@@ -18,7 +18,9 @@ return {
         sql = { "sql_formatter" },
       },
       formatters = {
-        nixfmt = { prepend_args = { "-" } },
+        alejandra = {
+          cwd = function (_, ctx) return vim.fs.root(ctx.dirname, "alejandra.toml") end,
+        },
         sql_formatter = {
           prepend_args = function (_, ctx)
             local first_line = vim.api.nvim_buf_get_lines(ctx.buf, 0, 1, false)[1] or ""
