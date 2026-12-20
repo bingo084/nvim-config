@@ -62,12 +62,12 @@ return {
     event = { "BufReadPost", "BufNewFile" },
   },
   {
-    "iamcco/markdown-preview.nvim",
-    build = function () vim.fn["mkdp#util#install"]() end,
-    version = false,
-    ft = { "markdown" },
+    "selimacerbas/mdkite.nvim",
+    dependencies = { "selimacerbas/kitehost.nvim" },
+    opts = { default_theme = "light" },
+    cmd = "MdKite",
     keys = {
-      { "<leader>mp", "<cmd>MarkdownPreviewToggle<CR>", desc = "Toggle Preview" },
+      { "<leader>mp", "<cmd>MdKite toggle<CR>", desc = "Toggle Preview" },
     },
   },
   {
