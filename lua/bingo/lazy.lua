@@ -19,6 +19,7 @@ vim.opt.rtp:prepend(lazypath)
 local lazy = require("lazy")
 ---@type Partial<LazyConfig>
 local config = {
+  concurrency = 4,
   defaults = {
     version = "*",
   },
